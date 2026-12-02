@@ -6,8 +6,6 @@
  */
 import type { CSSProperties } from 'react';
 import { has, type Unit } from '../../game/battle/engine';
-import { CHARACTERS } from '../../game/content/characters';
-import { PACKS } from '../../game/content/packs';
 import type { Row } from '../../game/content/types';
 import { artUrl } from '../art';
 import { Portrait } from '../components/Portrait';
@@ -161,16 +159,6 @@ function statusLabel(u: Unit): string | undefined {
   return undefined;
 }
 
-/** A pack's colour for washing a helper's borrowed sprite: its main colour, or its accent when the main one is near black. */
-function packTint(charId: string | undefined): string | undefined {
-  const def = charId ? CHARACTERS[charId] : undefined;
-  if (!def) return undefined;
-  const [main, accent] = PACKS[def.pack].colors;
-  const n = parseInt(main.slice(1), 16);
-  const light = 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
-  return light < 50 ? accent : main;
-}
-
 export function IsoStage({
   units,
   anim,
@@ -203,7 +191,6 @@ export function IsoStage({
   const pal = FLOOR[area] ?? FLOOR.wanhua!;
   const backdrop = artUrl('areas_px', `${area}_${night ? 'night' : 'day'}`);
   const sceneStyle = { ['--ground' as string]: night ? '#2a2148' : pal.edgeL } as CSSProperties;
-  const byUid = new Map(units.map((u) => [u.uid, u]));
   return (
     <div className="iso-wrap" data-night={night} style={sceneStyle}>
       <div className="iso-sky" aria-hidden>
@@ -230,7 +217,6 @@ export function IsoStage({
               floats={floats.filter((f) => f.uid === u.uid)}
               now={now}
               k={pace(speed)}
-              tint={u.helper ? packTint(byUid.get(u.summoner ?? -1)?.id) : undefined}
               selected={selected === u.uid}
               onTap={() => onTap(u)}
             />
@@ -250,7 +236,6 @@ function IsoUnit({
   floats,
   now,
   k: pc,
-  tint,
   selected,
   onTap,
 }: {
@@ -263,7 +248,6 @@ function IsoUnit({
   now: number;
   /** Pace multiplier for every motion length. */
   k: number;
-  tint?: string;
   selected: boolean;
   onTap: () => void;
 }) {
@@ -306,6 +290,8 @@ function IsoUnit({
   const tip = u.alive ? 0 : a?.ko !== undefined ? Math.min(1, (now - a.ko) / koMs) : 1;
 
   const label = `${them ? 'Rival ' : ''}${u.name}${u.level > 1 ? `, level ${u.level}` : ''}, ${u.alive ? `${Math.max(0, Math.ceil(u.hp))} of ${u.maxHp} health` : 'knocked out'}${u.shield > 0 ? `, ${u.shield} shield` : ''}. Tap to inspect.`;
+  // Built-up fighters, and those growing mid-fight, are drawn larger from the feet up.
+  const size = Math.min(2.2, (u.size ?? 1) * (1 + (u.onKo ? u.tally.kos * 0.05 : 0)));
   const figStyle: CSSProperties = { transform: `translate(${cq(dx)}, ${cq(dy - bob)})` };
   const tipStyle: CSSProperties = tip > 0 ? { transform: `perspective(${cq(220)}) rotateX(${tip * 80}deg)`, opacity: tip >= 1 ? 0.55 : 1 } : {};
 
@@ -342,9 +328,8 @@ function IsoUnit({
         )}
         <span className="iso-tip" style={tipStyle}>
           {sprite ? (
-            <span className="iso-sprite" data-flip={them}>
+            <span className="iso-sprite" data-flip={them} style={size !== 1 ? ({ ['--size' as string]: size } as CSSProperties) : undefined}>
               <img src={sprite} alt="" draggable={false} />
-              {tint && <span className="iso-tint" style={{ ['--tint' as string]: tint, ['--mask' as string]: `url(${sprite})` }} />}
             </span>
           ) : (
             <span className="iso-card">

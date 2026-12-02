@@ -3,11 +3,16 @@
  * pauses to inspect any fighter, then shows a brief win summary or a defeat breakdown.
  */
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import { createBattle, OVERTIME_AT, statusSum, TIMEOUT_AT, type Battle, type BattleEvent, type BattleInput, type Outcome, type Unit } from '../../game/battle/engine';
+import { createBattle, HELPER_SPACES, living, OVERTIME_AT, statusSum, TIMEOUT_AT, type Battle, type BattleEvent, type BattleInput, type Outcome, type Side, type Unit } from '../../game/battle/engine';
 import { CHARACTERS } from '../../game/content/characters';
 import { describeEffect, describeSkill, skillTiming } from '../../game/content/describe';
 import { ITEMS } from '../../game/content/items';
+import { TEAM_MODS } from '../../game/content/modifiers';
 import type { StatusKind } from '../../game/content/types';
+import { ROUNDS_ITEMS } from '../../game/rounds/content';
+import type { Bonus } from '../../game/run/bonuses';
+import { artUrl } from '../art';
+import { BonusChips, BonusIcon } from '../components/BonusChips';
 import { Portrait } from '../components/Portrait';
 import { useStored } from '../stored';
 import { IsoStage, koShowMs, lungeLength, type StageAnim, type StageFloat } from './IsoStage';
@@ -17,11 +22,20 @@ const SPEEDS = import.meta.env.DEV ? [1, 2, 4] : [1, 2];
 const isSpeed = (v: unknown): v is number => typeof v === 'number' && SPEEDS.includes(v);
 /** Beat between the final blow and the result screen, at 1×. */
 const END_PAUSE_MS = 1600;
+/** How long a bonus stays lit, in real time, so it can be read at any speed. */
+const LIT_MS = 1400;
+
+/** What each side has going for it, for the strip over the stage. */
+export interface BattleBonuses {
+  you: Bonus[];
+  them: Bonus[];
+  leader?: string;
+}
 
 interface Shout {
   id: number;
   text: string;
-  tone: 'overtime' | 'win' | 'lose';
+  tone: 'overtime' | 'win' | 'lose' | 'rule';
   born: number;
 }
 
@@ -44,6 +58,8 @@ export function BattleView({
   onReplay,
   next,
   reward,
+  setback,
+  bonuses,
 }: {
   input: BattleInput;
   scene: BattleScene;
@@ -51,31 +67,49 @@ export function BattleView({
   onReplay?: () => void;
   next?: { win: string; lose: string };
   reward?: ReactNode;
+  /** What a loss cost, when it doesn't end the run. */
+  setback?: ReactNode;
+  bonuses?: BattleBonuses;
 }) {
   const [phase, setPhase] = useState<'fight' | 'report'>('fight');
   const battle = useRef<Battle | null>(null);
   if (!battle.current) battle.current = createBattle(input);
   const b = battle.current;
-  if (phase === 'report') return <Report b={b} scene={scene} onContinue={() => onContinue(b.outcome!)} onReplay={onReplay} next={next} reward={reward} />;
-  return <Fight b={b} scene={scene} onEnd={() => setPhase('report')} />;
+  if (phase === 'report') return <Report b={b} scene={scene} onContinue={() => onContinue(b.outcome!)} onReplay={onReplay} next={next} reward={reward} setback={setback} />;
+  return <Fight b={b} scene={scene} bonuses={bonuses} onEnd={() => setPhase('report')} />;
 }
 
-function Fight({ b, scene, onEnd }: { b: Battle; scene: BattleScene; onEnd: () => void }) {
+function Fight({ b, scene, bonuses, onEnd }: { b: Battle; scene: BattleScene; bonuses?: BattleBonuses; onEnd: () => void }) {
   const [speed, setSpeed] = useStored('battleSpeed', 1, isSpeed);
   const [paused, setPaused] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
+  const [info, setInfo] = useState<{ side: Side; bonus: Bonus } | null>(null);
   const [, redraw] = useReducer((x: number) => x + 1, 0);
   const anim = useRef(new Map<number, StageAnim>());
   const floats = useRef<StageFloat[]>([]);
   const shout = useRef<Shout | null>(null);
+  /** A faction effect crossing the stage, e.g. the scooters. */
+  const show = useRef<{ id: number; rule: string; side: Side; born: number } | null>(null);
   const ended = useRef<number | null>(null);
   const nextId = useRef(1);
   const speedRef = useRef(speed);
   speedRef.current = speed;
   const runningRef = useRef(true);
-  runningRef.current = !paused && selected === null;
+  runningRef.current = !paused && selected === null && info === null;
   const onEndRef = useRef(onEnd);
   onEndRef.current = onEnd;
+
+  /** Bonuses lit right now, by `side:id`; rules that just kicked in also show their name. */
+  const lit = useRef(new Map<string, { at: number; named: boolean }>());
+  const light = (side: Side, id: string, now: number, named = true) => lit.current.set(`${side}:${id}`, { at: now, named });
+  const late = useRef(new Set<string>());
+  /** Lights the rules on `side` that `test` picks out. */
+  const lightRules = (side: Side, now: number, test: (rules: NonNullable<(typeof TEAM_MODS)[string]['rules']>) => boolean) => {
+    for (const x of bonuses?.[side] ?? []) {
+      const rules = TEAM_MODS[x.id]?.rules;
+      if (rules && test(rules)) light(side, x.id, now);
+    }
+  };
 
   const handle = (events: BattleEvent[], now: number) => {
     const get = (uid: number) => anim.current.get(uid) ?? { lunge: -1e9, hit: -1e9 };
@@ -113,19 +147,33 @@ function Fight({ b, scene, onEnd }: { b: Battle; scene: BattleScene; onEnd: () =
           if (u?.skill) float(e.uid, u.skill.name, 'status');
           break;
         }
-        case 'spawn':
+        case 'spawn': {
           anim.current.set(e.uid, { ...get(e.uid), spawn: now });
+          const side = b.units.find((x) => x.uid === e.uid)?.side;
+          if (side && living(b, side).filter((x) => x.helper).length > HELPER_SPACES) lightRules(side, now, (r) => !!r.helperSpaces);
           break;
+        }
         case 'revive':
           anim.current.set(e.uid, { ...get(e.uid), spawn: now, ko: undefined });
           float(e.uid, 'BACK UP', 'heal');
           break;
+        case 'grow':
+          float(e.uid, 'BIGGER!', 'heal');
+          break;
+        case 'rule':
+          light(e.side, e.id, now);
+          shout.current = { id: nextId.current++, text: e.name, tone: 'rule', born: now };
+          show.current = { id: nextId.current++, rule: e.id, side: e.side, born: now };
+          break;
         case 'last_stand':
           float(e.uid, 'HOLDS ON', 'status');
           break;
-        case 'ko':
+        case 'ko': {
           anim.current.set(e.uid, { ...get(e.uid), ko: now });
+          const down = b.units.find((x) => x.uid === e.uid);
+          if (down && !down.helper && living(b, down.side).length) lightRules(down.side, now, (r) => !!r.onAllyDown);
           break;
+        }
         case 'overtime':
           shout.current = { id: nextId.current++, text: 'OVERTIME', tone: 'overtime', born: now };
           break;
@@ -143,12 +191,21 @@ function Fight({ b, scene, onEnd }: { b: Battle; scene: BattleScene; onEnd: () =
   useEffect(() => {
     // Start-of-fight effects (opening shields, charms) happen before the first tick.
     handle(b.events, performance.now());
+    // A roll call: everything that's on lights up once as the fight starts.
+    for (const side of ['you', 'them'] as const) for (const x of bonuses?.[side] ?? []) if (x.active) light(side, x.id, performance.now(), false);
     const play = createPlayback(b);
     let raf = 0;
     let done = false;
     const frame = () => {
       const now = performance.now();
       play(now, speedRef.current, runningRef.current, (events) => handle(events, now));
+      for (const side of ['you', 'them'] as const)
+        lightRules(side, now, (r) => {
+          const at = r.lateDamage?.[0]?.afterMs;
+          if (at === undefined || b.t < at || late.current.has(side)) return false;
+          late.current.add(side);
+          return true;
+        });
       floats.current = floats.current.filter((f) => now - f.born < 1600).slice(-60);
       if (shout.current && !ended.current && now - shout.current.born > 1200) shout.current = null;
       if (b.outcome && ended.current !== null && now - ended.current >= END_PAUSE_MS / speedRef.current) {
@@ -183,17 +240,49 @@ function Fight({ b, scene, onEnd }: { b: Battle; scene: BattleScene; onEnd: () =
           {clock}
         </span>
       </header>
-      <IsoStage
-        units={shown}
-        anim={anim.current}
-        floats={floats.current}
-        now={now}
-        speed={speed}
-        area={scene.area}
-        night={scene.night}
-        selected={selected}
-        onTap={(u) => !b.outcome && setSelected(u.uid === selected ? null : u.uid)}
-      />
+      <div className="battle-stage">
+        <IsoStage
+          units={shown}
+          anim={anim.current}
+          floats={floats.current}
+          now={now}
+          speed={speed}
+          area={scene.area}
+          night={scene.night}
+          selected={selected}
+          onTap={(u) => {
+            if (b.outcome) return;
+            setInfo(null);
+            setSelected(u.uid === selected ? null : u.uid);
+          }}
+        />
+        {bonuses && (
+          <div className="battle-bonuses">
+            {(['you', 'them'] as const).map(
+              (side) =>
+                bonuses[side].length > 0 && (
+                  <BonusChips
+                    key={side}
+                    list={bonuses[side]}
+                    leader={side === 'you' ? bonuses.leader : undefined}
+                    label={side === 'you' ? 'Your bonuses' : "The rivals' rules"}
+                    selected={info?.side === side ? info.bonus.id : null}
+                    lit={(id) => {
+                      const l = lit.current.get(`${side}:${id}`);
+                      return l && now - l.at < LIT_MS ? (l.named ? 'named' : 'on') : undefined;
+                    }}
+                    onTap={(x) => {
+                      if (b.outcome) return;
+                      setSelected(null);
+                      setInfo(info?.side === side && info.bonus.id === x.id ? null : { side, bonus: x });
+                    }}
+                  />
+                ),
+            )}
+          </div>
+        )}
+      </div>
+      {show.current && now - show.current.born < 1100 && <RuleShow key={show.current.id} rule={show.current.rule} side={show.current.side} />}
       {shout.current && (
         <div key={shout.current.id} className="impact" data-tone={shout.current.tone} aria-live="polite">
           {shout.current.text}
@@ -208,6 +297,22 @@ function Fight({ b, scene, onEnd }: { b: Battle; scene: BattleScene; onEnd: () =
             setPaused(false);
           }}
         />
+      ) : info ? (
+        <section className="inspect" role="dialog" aria-label={`${info.bonus.name} details`}>
+          <div className="bonus-info">
+            <BonusIcon bonus={info.bonus} leader={bonuses?.leader} />
+            <div>
+              <strong>{info.bonus.name}</strong>
+              <span className="muted">
+                {info.side === 'them' ? "The rivals' rule" : info.bonus.count !== undefined ? `${info.bonus.count} of ${info.bonus.need} fighters${info.bonus.active ? '' : ', not on yet'}` : info.bonus.kind === 'perk' ? "Your leader's perk" : info.bonus.kind === 'pending' ? 'For this fight' : 'Your house rule'}
+              </span>
+              <p>{info.bonus.text}.</p>
+            </div>
+          </div>
+          <button className="btn primary wide" onClick={() => setInfo(null)} autoFocus>
+            Resume
+          </button>
+        </section>
       ) : (
         <footer className="battle-controls">
           <button className="btn" onClick={() => setPaused(!paused)} disabled={!!b.outcome}>
@@ -225,6 +330,23 @@ function Fight({ b, scene, onEnd }: { b: Battle; scene: BattleScene; onEnd: () =
       )}
     </div>
   );
+}
+
+/* ---------- Faction effects ---------- */
+
+/** What a faction effect looks like on the stage; the numbers on fighters come from the battle itself. */
+function RuleShow({ rule, side }: { rule: string; side: Side }) {
+  const scooter = artUrl('nodes', 'scooter');
+  if (rule === 'faction_molong' && scooter)
+    return (
+      <div className="show-scooters" data-side={side} aria-hidden>
+        {[0, 1, 2, 3].map((i) => (
+          <img key={i} src={scooter} alt="" />
+        ))}
+      </div>
+    );
+  if (rule === 'faction_yuejian') return <div className="show-moon" aria-hidden />;
+  return null;
 }
 
 /* ---------- Inspect ---------- */
@@ -249,7 +371,13 @@ function Inspect({ u, b, onClose }: { u: Unit; b: Battle; onClose: () => void })
   return (
     <section className="inspect" role="dialog" aria-label={`${u.name} details`}>
       <div className="inspect-head">
-        <Portrait id={u.art} face className="inspect-face" />
+        {artUrl('characters', u.art) || !artUrl('sprites', u.art) ? (
+          <Portrait id={u.art} face className="inspect-face" />
+        ) : (
+          <span className="inspect-face inspect-sprite">
+            <img src={artUrl('sprites', u.art)!} alt="" draggable={false} />
+          </span>
+        )}
         <div>
           <strong>{u.name}</strong>
           <span className="muted">
@@ -298,6 +426,11 @@ function Inspect({ u, b, onClose }: { u: Unit; b: Battle; onClose: () => void })
           })}
         </ul>
       )}
+      {u.items?.map((id, i) => (
+        <p key={i} className="inspect-item">
+          <b>{ROUNDS_ITEMS[id]!.name}</b> {ROUNDS_ITEMS[id]!.text}.
+        </p>
+      ))}
       {item && (
         <p className="inspect-item">
           <b>{item.name}</b> {item.text}.
@@ -340,7 +473,7 @@ function rows(b: Battle, side: 'you' | 'them'): Row[] {
   return [...out.values()];
 }
 
-function Report({ b, scene, onContinue, onReplay, next, reward }: { b: Battle; scene: BattleScene; onContinue: () => void; onReplay?: () => void; next?: { win: string; lose: string }; reward?: ReactNode }) {
+function Report({ b, scene, onContinue, onReplay, next, reward, setback }: { b: Battle; scene: BattleScene; onContinue: () => void; onReplay?: () => void; next?: { win: string; lose: string }; reward?: ReactNode; setback?: ReactNode }) {
   const [details, setDetails] = useState(false);
   const win = b.outcome === 'win';
   const mine = rows(b, 'you');
@@ -359,6 +492,7 @@ function Report({ b, scene, onContinue, onReplay, next, reward }: { b: Battle; s
       <div className="report-body">
         <h1>{headline}</h1>
         {win && reward && <p className="report-reward">{reward}</p>}
+        {!win && setback && <p className="report-setback">{setback}</p>}
         {sub && <p>{sub}</p>}
         {!win && (
           <p className="report-mechanic">

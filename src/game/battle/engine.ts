@@ -51,6 +51,17 @@ export interface UnitSpec {
   /** Stable order for tie-breaks and turn order: when the recruit joined. Not the slot. */
   order: number;
   item?: string;
+  /* The rounds mode builds fighters up with these; the original mode leaves them unset. */
+  /** Added to the item's and the team's. */
+  mods?: StatMods;
+  /** Replaces the character's own skill, e.g. once level 3 changes it. */
+  skill?: SkillDef;
+  /** Gained at once for every knockout this unit lands. */
+  onKo?: StatMods;
+  /** Everything carried, for the inspector. */
+  items?: string[];
+  /** Drawn this many times larger. */
+  size?: number;
 }
 
 export interface BattleInput {
@@ -73,6 +84,7 @@ export interface Tally {
   taken: number;
   healed: number;
   shielded: number;
+  kos: number;
 }
 
 export interface Unit {
@@ -91,6 +103,9 @@ export interface Unit {
   summoner?: number;
   skill?: SkillDef;
   item?: string;
+  items?: string[];
+  size?: number;
+  onKo?: StatMods;
   mods: StatMods;
   maxHp: number;
   hp: number;
@@ -112,6 +127,9 @@ export interface Unit {
   /** Skills cast this fight. */
   casts: number;
   regenAcc: number;
+  /** Speed gained from attacking (`rampSpeedPct`), and area attacks left after a skill (`blastAttacks`). */
+  ramp: number;
+  blasts: number;
   koAt?: number;
   tally: Tally;
 }
@@ -128,6 +146,10 @@ export type BattleEvent =
   | { kind: 'ko'; uid: number }
   | { kind: 'last_stand'; uid: number }
   | { kind: 'spawn'; uid: number; by: number }
+  /** A fighter grew from a knockout. */
+  | { kind: 'grow'; uid: number }
+  /** One of a side's timed rules went off. */
+  | { kind: 'rule'; side: Side; id: string; name: string }
   | { kind: 'revive'; uid: number; by: number }
   | { kind: 'overtime' }
   | { kind: 'end'; outcome: Outcome; reason: 'wipe' | 'timeout' };
@@ -177,6 +199,7 @@ function mergeRules(list: TeamModDef[]): SideRules {
     if (r.onAllyDown) out.onAllyDown = [...(out.onAllyDown ?? []), ...r.onAllyDown];
     if (r.lateDamage) out.lateDamage = [...(out.lateDamage ?? []), ...r.lateDamage];
     if (r.overtimeFullSupport) out.overtimeFullSupport = true;
+    if (r.timed) out.timed = [...(out.timed ?? []), ...r.timed];
   }
   return out;
 }
@@ -186,7 +209,8 @@ function addRecruit(b: Battle, side: Side, spec: UnitSpec, index: number, team: 
   if (!def) throw new Error(`Unknown character ${spec.charId}`);
   const item = spec.item ? ITEMS[spec.item] : undefined;
   if (spec.item && !item) throw new Error(`Unknown item ${spec.item}`);
-  const mods = mergeMods([item?.mods, ...team.filter((m) => !m.row || m.row === spec.row).map((m) => m.mods)]);
+  const mods = mergeMods([item?.mods, spec.mods, ...team.filter((m) => !m.row || m.row === spec.row).map((m) => m.mods)]);
+  const skill = spec.skill ?? def.skill;
   const lv = STAT_LEVEL[spec.level - 1]!;
   const maxHp = Math.round(def.stats.hp * lv * (1 + (mods.hpPct ?? 0)));
   const u: Unit = {
@@ -199,8 +223,11 @@ function addRecruit(b: Battle, side: Side, spec: UnitSpec, index: number, team: 
     row: spec.row,
     order: spec.order,
     helper: false,
-    skill: def.skill,
+    skill,
     item: spec.item,
+    ...(spec.items && { items: spec.items }),
+    ...(spec.size && { size: spec.size }),
+    ...(spec.onKo && { onKo: spec.onKo }),
     mods,
     maxHp,
     hp: maxHp,
@@ -209,8 +236,8 @@ function addRecruit(b: Battle, side: Side, spec: UnitSpec, index: number, team: 
     interval: def.stats.interval,
     // Stagger first swings so a squad doesn't attack in lockstep.
     cd: Math.round(def.stats.interval * (0.5 + 0.12 * (index % 5))),
-    charge: Math.min(1, def.skill.start + (mods.startCharge ?? 0)),
-    chargeMs: def.skill.charge / (1 + (mods.chargePct ?? 0)),
+    charge: Math.min(1, skill.start + (mods.startCharge ?? 0)),
+    chargeMs: skill.charge / (1 + (mods.chargePct ?? 0)),
     readyAt: null,
     statuses: [],
     alive: true,
@@ -218,7 +245,9 @@ function addRecruit(b: Battle, side: Side, spec: UnitSpec, index: number, team: 
     lastStandUsed: false,
     casts: 0,
     regenAcc: 0,
-    tally: { dealt: 0, taken: 0, healed: 0, shielded: 0 },
+    ramp: 0,
+    blasts: 0,
+    tally: { dealt: 0, taken: 0, healed: 0, shielded: 0, kos: 0 },
   };
   b.units.push(u);
   return u;
@@ -246,6 +275,7 @@ export function createBattle(input: BattleInput): Battle {
       const start = CHARACTERS[u.id]?.onStart;
       if (start) for (const e of start.effects) applyEffect(b, u, e);
     }
+  for (const side of SIDES) runTimed(b, side, 0);
   return b;
 }
 
@@ -328,10 +358,14 @@ export const helperSpaces = (b: Battle, side: Side) => HELPER_SPACES + (b.rules[
 
 /* ---------- Effects ---------- */
 
-function dealDamage(b: Battle, from: Unit | null, to: Unit, base: number, skill: boolean) {
+/** Helpers taking up a shared space: big ones (a faction's guardian) don't. */
+const spacesUsed = (b: Battle, side: Side) => living(b, side).filter((x) => x.helper && !HELPERS[x.id]?.big).length;
+
+/** `plain` damage (thorns) carries none of the dealer's bonuses and triggers nothing further. */
+function dealDamage(b: Battle, from: Unit | null, to: Unit, base: number, skill: boolean, plain = false) {
   if (!to.alive) return;
   let amt = base;
-  if (from) {
+  if (from && !plain) {
     amt *= 1 + (skill ? (from.mods.skillPct ?? 0) : (from.mods.atkPct ?? 0));
     amt *= 1 + statusSum(from, 'power');
     amt *= 1 - Math.min(MAX_REDUCTION, statusSum(from, 'weak'));
@@ -344,7 +378,7 @@ function dealDamage(b: Battle, from: Unit | null, to: Unit, base: number, skill:
   amt *= damageMult(b.t);
   amt = Math.max(1, Math.round(amt));
 
-  if (from && !skill && from.mods.stripShield && to.shield > 0) {
+  if (from && !skill && !plain && from.mods.stripShield && to.shield > 0) {
     // Bolt Cutters: the hit removes the whole shield first, then lands in full.
     const stripped = to.shield;
     to.shield = 0;
@@ -368,8 +402,27 @@ function dealDamage(b: Battle, from: Unit | null, to: Unit, base: number, skill:
       to.hp = Math.max(1, Math.round(to.maxHp * to.mods.lastStand));
       to.lastStandUsed = true;
       b.events.push({ kind: 'last_stand', uid: to.uid });
-    } else knockOut(b, to);
+    } else {
+      knockOut(b, to);
+      if (from && from !== to) {
+        from.tally.kos++;
+        if (from.onKo && from.alive) grow(b, from, from.onKo);
+      }
+    }
   }
+  if (!from || plain) return;
+  if (from.mods.lifestealPct && from.alive) heal(b, null, from, (rest + absorbed) * from.mods.lifestealPct);
+  if (!skill && to.mods.thornsPct && to.alive && from.alive) dealDamage(b, to, from, amt * to.mods.thornsPct, false, true);
+}
+
+/** Adds bonuses mid-fight; extra max health comes with the health itself. */
+function grow(b: Battle, u: Unit, by: StatMods) {
+  const before = 1 + (u.mods.hpPct ?? 0);
+  u.mods = mergeMods([u.mods, by]);
+  const maxHp = Math.round((u.maxHp * (1 + (u.mods.hpPct ?? 0))) / before);
+  u.hp += maxHp - u.maxHp;
+  u.maxHp = maxHp;
+  b.events.push({ kind: 'grow', uid: u.uid });
 }
 
 function knockOut(b: Battle, u: Unit) {
@@ -420,7 +473,7 @@ function addStatus(b: Battle, from: Unit, to: Unit, kind: StatusKind, ms: number
 function spawnHelper(b: Battle, by: Unit, helperId: string) {
   const def = HELPERS[helperId];
   if (!def) throw new Error(`Unknown helper ${helperId}`);
-  if (living(b, by.side).filter((x) => x.helper).length >= helperSpaces(b, by.side)) return;
+  if (!def.big && spacesUsed(b, by.side) >= helperSpaces(b, by.side)) return;
   const mult = HELPER_LEVEL[by.level - 1]!;
   const maxHp = Math.round(def.stats.hp * mult * (1 + (by.mods.helperHpPct ?? 0)));
   const u: Unit = {
@@ -434,6 +487,7 @@ function spawnHelper(b: Battle, by: Unit, helperId: string) {
     order: HELPER_ORDER_BASE + b.helperSeq[by.side]++,
     helper: true,
     summoner: by.uid,
+    ...(def.big && { size: def.big }),
     mods: {},
     maxHp,
     hp: maxHp,
@@ -450,7 +504,9 @@ function spawnHelper(b: Battle, by: Unit, helperId: string) {
     lastStandUsed: false,
     casts: 0,
     regenAcc: 0,
-    tally: { dealt: 0, taken: 0, healed: 0, shielded: 0 },
+    ramp: 0,
+    blasts: 0,
+    tally: { dealt: 0, taken: 0, healed: 0, shielded: 0, kos: 0 },
   };
   b.units.push(u);
   b.events.push({ kind: 'spawn', uid: u.uid, by: by.uid });
@@ -468,7 +524,7 @@ function applyEffect(b: Battle, u: Unit, e: Effect) {
       for (let i = 0; i < (e.hits ?? 1); i++) {
         const targets = resolve(b, u, e.to);
         if (!targets.length) break;
-        for (const t of targets) dealDamage(b, u, t, e.amount[lv]!, true);
+        for (const t of targets) dealDamage(b, u, t, e.amount[lv]! + u.maxHp * (e.maxHpPct ?? 0), true);
       }
       break;
     case 'heal':
@@ -524,7 +580,7 @@ export function waits(skill: SkillDef): boolean {
 function canCast(b: Battle, u: Unit): boolean {
   const skill = u.skill!;
   for (const e of skill.effects) {
-    if (e.kind === 'summon' && living(b, u.side).filter((x) => x.helper).length >= helperSpaces(b, u.side)) return false;
+    if (e.kind === 'summon' && spacesUsed(b, u.side) >= helperSpaces(b, u.side)) return false;
     if (e.kind === 'revive' && !firstDown(b, u.side)) return false;
   }
   return true;
@@ -536,8 +592,9 @@ function cast(b: Battle, u: Unit) {
   u.readyAt = null;
   if (skill.once) u.spent = true;
   // A doubled first cast repeats in full; a second summon or revive only lands if there's room or someone down.
-  const times = u.casts === 0 && u.mods.doubleFirstSkill ? 2 : 1;
+  const times = u.mods.doubleSkill || (u.casts === 0 && u.mods.doubleFirstSkill) ? 2 : 1;
   u.casts++;
+  if (u.mods.blastAttacks) u.blasts = u.mods.blastAttacks;
   for (let i = 0; i < times && u.alive; i++) {
     b.events.push({ kind: 'skill', uid: u.uid });
     for (const e of skill.effects) {
@@ -556,6 +613,37 @@ function serveWaiting(b: Battle, side: Side) {
 }
 
 /* ---------- Loop ---------- */
+
+/** A stand-in for the side itself, so its timed rules can aim and summon like a unit. Never on the board. */
+const crewOf = (side: Side, level: Level): Unit => ({
+  uid: -1, side, id: 'crew', art: '', name: '', level, row: 'back', order: -1, helper: false, mods: {}, maxHp: 1, hp: 1, shield: 0, atk: 0, interval: 1, cd: 0, charge: 0, chargeMs: Infinity,
+  readyAt: null, statuses: [], alive: true, spent: false, lastStandUsed: false, casts: 0, regenAcc: 0, ramp: 0, blasts: 0, tally: { dealt: 0, taken: 0, healed: 0, shielded: 0, kos: 0 },
+});
+
+/** Sets off a side's timed rules that fall due at `t`. */
+function runTimed(b: Battle, side: Side, t: number) {
+  for (const r of b.rules[side].timed ?? []) {
+    const due = t === r.atMs || (!!r.everyMs && t > r.atMs && (t - r.atMs) % r.everyMs === 0);
+    if (!due || b.outcome) continue;
+    b.events.push({ kind: 'rule', side, id: r.id, name: r.name });
+    const crew = crewOf(side, r.level);
+    for (const e of r.effects) applyEffect(b, crew, e);
+  }
+}
+
+/** One normal attack: the hit itself, then whatever the attacker's bonuses add. */
+function attack(b: Battle, u: Unit, t: Unit) {
+  b.events.push({ kind: 'attack', uid: u.uid, target: t.uid });
+  const m = u.mods;
+  const base = u.atk + (m.hpAtkPct ? u.maxHp * m.hpAtkPct : 0);
+  const others = u.blasts > 0 ? living(b, t.side).filter((x) => x !== t) : m.cleavePct ? living(b, t.side).filter((x) => x !== t && x.row === t.row) : [];
+  const share = u.blasts > 0 ? 1 : (m.cleavePct ?? 0);
+  if (u.blasts > 0) u.blasts--;
+  dealDamage(b, u, t, base, false);
+  for (const x of others) if (u.alive) dealDamage(b, u, x, base * share, false);
+  if (m.rampSpeedPct) u.ramp = Math.min(1, u.ramp + m.rampSpeedPct);
+  if (m.chargeOnAttack && u.skill && !u.spent) u.charge = Math.min(1, u.charge + m.chargeOnAttack);
+}
 
 function healthShare(b: Battle, side: Side): number {
   let hp = 0;
@@ -606,6 +694,7 @@ export function stepBattle(b: Battle): BattleEvent[] {
     }
   }
 
+  for (const side of order) runTimed(b, side, b.t);
   for (const side of order) serveWaiting(b, side);
   if (checkWipe(b)) return b.events;
 
@@ -621,13 +710,12 @@ export function stepBattle(b: Battle): BattleEvent[] {
         }
       }
       if (!u.alive) continue;
-      u.cd -= TICK_MS * (1 + (u.mods.speedPct ?? 0) + statusSum(u, 'haste'));
+      u.cd -= TICK_MS * (1 + (u.mods.speedPct ?? 0) + u.ramp + statusSum(u, 'haste'));
       if (u.cd <= 0) {
         u.cd += u.interval;
         const t = attackTarget(b, u);
         if (t) {
-          b.events.push({ kind: 'attack', uid: u.uid, target: t.uid });
-          dealDamage(b, u, t, u.atk, false);
+          attack(b, u, t);
           if (checkWipe(b)) return b.events;
         }
       }

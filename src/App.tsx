@@ -13,7 +13,7 @@ import { artUrl } from './ui/art';
 import { BattleView } from './ui/battle/BattleView';
 import { Portrait } from './ui/components/Portrait';
 import { PRESETS } from './ui/dev/presets';
-import { RunApp } from './ui/run/RunApp';
+import { Home } from './ui/Home';
 import { useStored } from './ui/stored';
 
 type Tab = 'play' | 'lab' | 'roster';
@@ -29,13 +29,13 @@ const isTab = (v: unknown): v is Tab => v === 'play' || v === 'lab' || v === 'ro
 const isString = (v: unknown): v is string => typeof v === 'string';
 
 export function App() {
-  if (!import.meta.env.DEV) return <RunApp />;
+  if (!import.meta.env.DEV) return <Home />;
   return <DevApp />;
 }
 
 function DevApp() {
   const [stored, setTab] = useStored<Tab>('devTab', 'play', isTab);
-  const tab: Tab = new URLSearchParams(location.search).has('run') ? 'play' : stored;
+  const tab: Tab = ['run', 'rounds'].some((k) => new URLSearchParams(location.search).has(k)) ? 'play' : stored;
   const [presetId, setPresetId] = useStored('labPreset', PRESETS[0]!.id, isString);
   const [encId, setEncId] = useStored('labEncounter', 'c1_opening', isString);
   const [fight, setFight] = useState<number | null>(() => (deepLink() ? 0 : null));
@@ -43,7 +43,7 @@ function DevApp() {
   const preset = PRESETS.find((p) => p.id === (link?.preset ?? presetId)) ?? PRESETS[0]!;
   const enc = ENCOUNTERS[link?.encounter ?? encId] ?? ENCOUNTERS.c1_opening!;
 
-  if (tab === 'play' && fight === null) return <RunApp onDev={(t) => setTab(t)} />;
+  if (tab === 'play' && fight === null) return <Home onDev={(t) => setTab(t)} />;
 
   if (fight !== null) {
     const scene = encounterScene(enc);

@@ -25,12 +25,14 @@ export function StartScreen({
   onStart,
   onOpen,
   onDev,
+  onHome,
 }: {
   profile: Profile;
   notice: string | null;
   onStart: (leader: string, pack: PackId) => void;
   onOpen: (screen: 'journal' | 'packs') => void;
   onDev?: (tab: 'lab' | 'roster') => void;
+  onHome?: () => void;
 }) {
   const unlocks = unlockSnapshot(profile);
   const [leaderId, setLeader] = useState(unlocks.leaders[unlocks.leaders.length - 1]!);
@@ -44,6 +46,11 @@ export function StartScreen({
   return (
     <main className="screen start street">
       <nav className="start-bar" aria-label="Profile">
+        {onHome && (
+          <button className="btn" onClick={onHome} aria-label="Back to the modes">
+            <span aria-hidden>‹</span>
+          </button>
+        )}
         <button className="btn" onClick={() => onOpen('journal')}>
           Journal
         </button>

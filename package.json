@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "art": "node scripts/process-art.mjs",
     "sim": "tsx scripts/sim.ts",
-    "sim:runs": "tsx scripts/runsim.ts"
+    "sim:runs": "tsx scripts/runsim.ts",
+    "sim:plans": "tsx scripts/plansim.ts",
+    "sim:rounds": "tsx scripts/roundsim.ts"
   },
   "dependencies": {
     "react": "19.3.1",

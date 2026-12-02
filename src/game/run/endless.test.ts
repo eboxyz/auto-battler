@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RUN_KEY, loadRun, type Store } from '../profile/save';
+import { RUN_KEY, RUN_VERSION, loadRun, type Store } from '../profile/save';
 import { CAMPAIGN_CHAPTERS, ENDLESS_RAMP, floorOf, floorsCleared, makeEndlessChapter, scoreFor } from './endless';
 import { fightOutcome, recordOf, replay } from './replay';
 import { act, battleFor, newRun, options, type Action } from './run';
@@ -114,14 +114,14 @@ describe('replay', () => {
   });
 });
 
-describe('save migration to version 2', () => {
+describe('save migration from version 1', () => {
   it('loads a version 1 run: not endless, no history, so it can finish but not be replayed', () => {
-    const v2 = play(start(14), { until: (r) => r.phase.kind === 'shop' });
-    const { endless: _e, history: _h, ...rest } = v2;
+    const now = play(start(14), { until: (r) => r.phase.kind === 'shop' });
+    const { endless: _e, history: _h, plan: _p, targets: _t, ...rest } = now;
     const store: Store = { getItem: () => JSON.stringify({ ...rest, v: 1 }), setItem: () => undefined, removeItem: () => undefined };
     void RUN_KEY;
     const loaded = loadRun(store).value!;
-    expect(loaded.v).toBe(2);
+    expect(loaded.v).toBe(RUN_VERSION);
     expect(loaded.endless).toBe(false);
     expect(loaded.history).toBeNull();
     const done = act(loaded, { type: 'abandon' });

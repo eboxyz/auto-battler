@@ -7,30 +7,15 @@ import { useState, type CSSProperties } from 'react';
 import { CHARACTERS } from '../../game/content/characters';
 import { TEAM_MODS } from '../../game/content/modifiers';
 import { PACKS, packMembers } from '../../game/content/packs';
-import type { PackId, TeamModDef } from '../../game/content/types';
+import { FACTION_TIERS } from '../../game/content/factions';
+import type { PackId } from '../../game/content/types';
 import { levelOf } from '../../game/run/squad';
 import type { RunState } from '../../game/run/types';
 import { artUrl } from '../art';
+import { GROUP_LABEL, GROUP_SEAL } from '../components/BonusChips';
 import { Portrait } from '../components/Portrait';
 import { BottomBar } from './common';
 import { Figure, StreetHeader } from './street';
-
-const GROUP_LABEL: Record<TeamModDef['group'], string> = {
-  front: 'Front row',
-  back: 'Back row',
-  team: 'Whole team',
-  rule: 'Rule-bender',
-  economy: 'Money',
-};
-
-/** A seal per group: decorative, the English group label beside it carries the meaning. */
-const GROUP_SEAL: Record<TeamModDef['group'], string> = {
-  front: '前',
-  back: '後',
-  team: '全',
-  rule: '規',
-  economy: '錢',
-};
 
 /** Your deployed crew in a line on the pavement, front row first, as context while choosing. */
 function CrewLine({ run }: { run: RunState }) {
@@ -134,7 +119,7 @@ function PackSign({ pack, picked, onPick }: { pack: PackId; picked: boolean; onP
       className="pack-sign"
       role="radio"
       aria-checked={picked}
-      aria-label={`${p.name}: ${p.theme}. Adds ${members.map((id) => CHARACTERS[id]!.name).join(', ')} to future shops.`}
+      aria-label={`${p.name}: ${p.theme}. ${(FACTION_TIERS[pack] ?? []).map((t) => `With ${t.need} fighters: ${t.text}.`).join(' ')} Adds ${members.map((id) => CHARACTERS[id]!.name).join(', ')} to future shops.`}
       onClick={onPick}
       style={{ '--c1': p.colors[0], '--c2': p.colors[1], '--banner': banner ? `url(${banner})` : 'none' } as CSSProperties}
     >
@@ -145,6 +130,15 @@ function PackSign({ pack, picked, onPick }: { pack: PackId; picked: boolean; onP
           <small>{p.theme}</small>
         </span>
       </span>
+      {FACTION_TIERS[pack] && (
+        <span className="pack-sign-tiers">
+          {FACTION_TIERS[pack].map((t) => (
+            <span key={t.need}>
+              <b>{t.need}</b> {t.text}.
+            </span>
+          ))}
+        </span>
+      )}
       <span className="pack-sign-crew" aria-hidden>
         {members.map((id) => (
           <span key={id} className="pack-sign-member">

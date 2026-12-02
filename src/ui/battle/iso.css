@@ -246,9 +246,10 @@
 .iso-sprite {
   position: relative;
   display: block;
-  width: 16.4cqw;
-  height: 16.4cqw;
-  margin-bottom: -1.4cqw;
+  /* Built-up fighters stand taller on the same feet; the bars above them move up too. */
+  width: calc(16.4cqw * var(--size, 1));
+  height: calc(16.4cqw * var(--size, 1));
+  margin-bottom: calc(-1.4cqw * var(--size, 1));
 }
 
 .iso-sprite[data-flip='true'] {
@@ -260,19 +261,6 @@
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
-}
-
-/* Helpers borrow a sprite, washed in their summoner's pack colour. */
-.iso-tint {
-  position: absolute;
-  inset: 0;
-  background: var(--tint);
-  mix-blend-mode: color;
-  opacity: 0.6;
-  -webkit-mask-image: var(--mask);
-  mask-image: var(--mask);
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
 }
 
 /* Until a sprite exists: the character's card, standing on its base. */

@@ -108,7 +108,7 @@ export interface Unlocks {
 }
 
 export interface RunState {
-  v: 2;
+  v: 3;
   /** Unique per run, so its results are recorded once however often it's reloaded. */
   id: string;
   seed: number;
@@ -135,6 +135,10 @@ export interface RunState {
   /** Shop boosts from the event just played, used by the shop that follows it. */
   shopBoost: { freeRerolls: number; extraOffers: number } | null;
   log: LogEntry[];
+  /** The team plan last chosen (content/plans.ts), or null. Guidance only: it never affects the game. */
+  plan: string | null;
+  /** Who the player is aiming for: the plan's fighters, plus or minus any starred by hand. */
+  targets: string[];
   /** Everyone who fought in this run, at the highest level they fought at: for the journal. */
   used: Record<string, Level>;
   /**

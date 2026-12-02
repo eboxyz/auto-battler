@@ -3,10 +3,14 @@
  * board, the offer shelf, then the action bar. Opening an offer puts its sheet over the shelf, so
  * the crew stays in view while comparing, and its buy button takes the primary spot.
  */
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { CHARACTERS } from '../../game/content/characters';
 import { ITEMS, itemResale } from '../../game/content/items';
+import { FACTION_TIERS } from '../../game/content/factions';
 import { PACKS } from '../../game/content/packs';
+import { PLANS } from '../../game/content/plans';
+import { tierFrom } from '../../game/run/bonuses';
+import { currentNode } from '../../game/run/run';
 import { offerProblem, RECRUIT_PRICE, recruitOfferCount, rerollCost, roomToHire } from '../../game/run/shop';
 import { copiesToNext, deployed, levelOf, owned, placeFor } from '../../game/run/squad';
 import { MAX_DEPLOYED, type Offer, type RunState } from '../../game/run/types';
@@ -14,6 +18,7 @@ import { artUrl } from '../art';
 import { Portrait } from '../components/Portrait';
 import { BottomBar, Gold, ItemIcon, Sheet, itemLine } from './common';
 import { Figure, placeArt, StreetHeader } from './street';
+import { BonusBar, TargetStar } from './Plans';
 import type { Dispatch } from './RunApp';
 import { boardSheet, NoteLine, skillText, SquadBoard, useBoard, type Board } from './SquadBoard';
 
@@ -67,6 +72,14 @@ export function ShopScreen({ run, dispatch }: { run: RunState; dispatch: Dispatc
   const scene = artUrl('scenes', market ? 'market' : 'shop');
   const backdrop = placeArt(run);
 
+  // The shop right after the second faction joins: plans that use both are new.
+  useEffect(() => {
+    const node = currentNode(run);
+    if (node?.kind === 'boss' && node.chapter === 1 && run.plan && PLANS[run.plan]?.packs.length === 1) b.say('New plans use both factions.', 'ok', { label: 'See plans', run: () => b.open({ kind: 'plan' }) });
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const leave = () => {
     if (thin && !sure) {
       setSure(true);
@@ -85,12 +98,7 @@ export function ShopScreen({ run, dispatch }: { run: RunState; dispatch: Dispatc
     <main className="screen shop street" data-market={!!market || undefined} style={{ '--backdrop': backdrop ? `url(${backdrop})` : 'none' } as CSSProperties}>
       <StreetHeader run={run} title={market ? `${market.name.split(' ')[0]} Market` : 'The Corner Shop'} />
       <div className="crew-banner">
-        <span className="sign" aria-hidden>
-          Your crew
-        </span>
-        <span className="banner-count" data-room={room > 0 || undefined}>
-          {fighting} of {MAX_DEPLOYED} fighting{room > 0 ? ' · room to hire' : ''}
-        </span>
+        <BonusBar b={b} plan />
       </div>
       <SquadBoard b={b} upgrade={upgrade} room={room > 0} />
 
@@ -145,6 +153,9 @@ function StoreRecruit({ b, i, offer }: { b: Board; i: number; offer: Offer | nul
   const { run, sel } = b;
   const def = CHARACTERS[offer.charId]!;
   const fx = offerEffect(run, offer);
+  const wanted = run.targets.includes(offer.charId);
+  const tier = tierFrom(run, offer.charId);
+  const crest = FACTION_TIERS[def.pack] ? artUrl('crests', def.pack) : null;
   const selected = sel?.kind === 'offer' && sel.i === i;
   const poor = run.gold < offer.price;
   // Blocked by room or copies, not gold: say so on the tag, not only in the card.
@@ -157,14 +168,30 @@ function StoreRecruit({ b, i, offer }: { b: Board; i: number; offer: Offer | nul
       data-owned={!!fx.mine || undefined}
       data-poor={poor || undefined}
       data-blocked={blocked ? true : undefined}
+      data-wanted={wanted || undefined}
       aria-pressed={selected}
-      aria-label={`${def.name}${fx.n > 1 ? `, ${fx.n} copies` : ''}, ${meta}, ${offer.price} gold`}
+      aria-label={`${def.name}${wanted ? ', in your plan' : ''}${fx.n > 1 ? `, ${fx.n} copies` : ''}, ${meta}, ${offer.price} gold${tier ? `. Fielding them turns on the ${PACKS[tier.pack].name} bonus for ${tier.tier.need}` : ''}`}
       onClick={() => b.toggle({ kind: 'offer', i })}
     >
       <span className="store-fig">
         <Figure id={offer.charId} />
         <span className="plate" aria-hidden />
       </span>
+      {crest && (
+        <span className="store-crest" data-lights={!!tier || undefined} aria-hidden>
+          <img src={crest} alt="" draggable={false} />
+          {tier && (
+            <b>
+              {tier.tier.need}/{tier.tier.need}
+            </b>
+          )}
+        </span>
+      )}
+      {wanted && (
+        <span className="store-star" aria-hidden>
+          ★
+        </span>
+      )}
       <span className="tag" style={{ '--c1': PACKS[def.pack].colors[0] } as CSSProperties}>
         <span className="tag-name">{def.name}</span>
         <span className="tag-meta">{meta}</span>
@@ -257,6 +284,7 @@ function OfferSheet({ b, i }: { b: Board; i: number }) {
   if (mine) lines.push(fx.long!);
   else if (dest) lines.push(dest.zone === 'reserve' ? `Goes to reserve: ${full ? `${MAX_DEPLOYED} already fight` : 'the rows are full'}.` : `Joins your ${dest.zone} row.`);
   if (!mine && fx.long) lines.push(fx.long);
+  const tier = tierFrom(run, offer.charId);
 
   const buy = () => {
     const err = b.dispatch({ type: 'buy', offer: i });
@@ -286,6 +314,7 @@ function OfferSheet({ b, i }: { b: Board; i: number }) {
               </small>
             )}
           </span>
+          <TargetStar b={b} charId={offer.charId} />
         </>
       }
       actions={
@@ -305,6 +334,11 @@ function OfferSheet({ b, i }: { b: Board; i: number }) {
           {l}
         </p>
       ))}
+      {tier && (
+        <p className="sheet-text sheet-tier">
+          Fielding {def.name} makes {tier.tier.need} from the {PACKS[tier.pack].name}. {tier.tier.text}.
+        </p>
+      )}
       {why && <p className="sheet-why">{why}</p>}
     </Sheet>
   );

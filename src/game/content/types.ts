@@ -57,7 +57,8 @@ export type StatusKind =
   | 'haste';
 
 export type Effect =
-  | { kind: 'damage'; to: TargetRule; amount: PerLevel; hits?: number }
+  /** `maxHpPct` adds that share of the caster's max health to each hit. */
+  | { kind: 'damage'; to: TargetRule; amount: PerLevel; hits?: number; maxHpPct?: number }
   | { kind: 'heal'; to: TargetRule; amount: PerLevel }
   | { kind: 'shield'; to: TargetRule; amount: PerLevel }
   /** Removes up to `amount` shield from each target. */
@@ -111,8 +112,10 @@ export interface HelperDef {
   id: string;
   name: string;
   stats: Stats;
-  /** Character id whose art stands in until the helper has its own. */
+  /** Sprite id (art/source/sprites). Helpers have no portrait. */
   art: string;
+  /** Joins without taking a shared helper space, and is drawn this many times larger. */
+  big?: number;
 }
 
 /** Bonuses from equipment or team modifiers. Fractions, e.g. 0.25 = +25%. */
@@ -149,6 +152,23 @@ export interface StatMods {
   doubleFirstSkill?: boolean;
   /** Normal attacks ignore taunt and rows: they hit the lowest-health enemy anywhere. */
   ignoreTaunt?: boolean;
+  /* Used by the rounds mode (src/game/rounds/), where one fighter can be built into a monster. */
+  /** Heals for this share of all damage dealt. */
+  lifestealPct?: number;
+  /** Returns this share of each normal attack's damage to the attacker. */
+  thornsPct?: number;
+  /** Normal attacks also hit everyone else in the target's row for this share. */
+  cleavePct?: number;
+  /** Skill charge gained from each normal attack. */
+  chargeOnAttack?: number;
+  /** Normal attacks add this share of the attacker's own max health. */
+  hpAtkPct?: number;
+  /** Each normal attack makes later ones this much faster for the fight, up to +100%. */
+  rampSpeedPct?: number;
+  /** After each skill, this many normal attacks hit every enemy. */
+  blastAttacks?: number;
+  /** Every skill fires twice. */
+  doubleSkill?: boolean;
 }
 
 export type ItemCategory = 'survival' | 'attacks' | 'shield_breaking' | 'skill_timing' | 'healing' | 'summons';
@@ -173,6 +193,20 @@ export interface SideRules {
   lateDamage?: { afterMs: number; pct: number }[];
   /** This side's healing and shields aren't halved in overtime. */
   overtimeFullSupport?: boolean;
+  /** Effects the side itself causes on a clock, e.g. scooters charging through every few seconds. */
+  timed?: TimedRule[];
+}
+
+export interface TimedRule {
+  id: string;
+  /** Shown as it happens. */
+  name: string;
+  /** First time, in ms of battle time (0 is the start), then every `everyMs` when set. */
+  atMs: number;
+  everyMs?: number;
+  effects: Effect[];
+  /** Level used for the effects and any helper they summon. */
+  level: Level;
 }
 
 export type TeamModGroup = 'front' | 'back' | 'team' | 'rule' | 'economy';

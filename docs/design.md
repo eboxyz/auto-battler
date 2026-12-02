@@ -2,6 +2,8 @@
 
 Working title. Decisions from the project discussion, November 2026. Numeric values are initial playtest targets, not proven balance. This is a separate game from Taipei 2004.
 
+> **December 2:** a second mode with a different shape is being tried. See [rounds.md](rounds.md). This document still describes the original run.
+
 ## 1. Direction
 
 A solo, mobile-browser roguelike autobattler. Branching chapter maps lead through fights, events and markets. Players recruit, combine, equip and arrange a squad; combat plays automatically. Defeat ends the run. Permanent unlocks and earned progression survive.
@@ -163,7 +165,26 @@ Kits are rewritten for row-only rules: no commander auras, adjacency or grunt-bu
 
 Choose one pack before the run; choose a second after the first boss from eligible unlocked packs, excluding the first. The second pack enters future shop refreshes; do not rewrite current units or existing offers. Leaders and their guaranteed partners can be used with any pairing even when their faction is not selected.
 
-Potential later unlocks: Jin Tangchi, Tongtian and Xiaoxiao. No faction-count stat bonuses initially; synergy lives in abilities. Shared equipment pool.
+Potential later unlocks: Jin Tangchi, Tongtian and Xiaoxiao. Shared equipment pool.
+
+**Faction bonuses** (decided December 2, replacing "no faction-count bonuses initially"): fielding 2 or 4 different fighters from a faction gives the whole crew a bonus. The higher tier replaces the lower. Only fighters on the field count, not the reserve or anyone sitting out. The core crew has no bonus, and rivals never get them.
+
+| Faction | 2 fighters | 4 fighters |
+|---|---|---|
+| Miaokou | start shielded for 8% of max health | 20% |
+| Molong | attack 15% faster | 40% |
+| Yuejian | heal 1.5% of max health per second | 3.5% |
+| Jin Tangchi | deal 20% more damage | 75% |
+
+Why: in the simulator, going deep in Molong, Yuejian or Jin Tangchi made a team weaker. With the bonuses, an average team wins about 50% of the 30 test fights with two from any faction and about 60% with four. Jin Tangchi's numbers are the largest because its fighters deal very little damage. Numbers live in `src/game/content/factions.ts`; `npm run sim:plans` checks them.
+
+**Team plans** (decided December 2): recommended crews of five, two per faction ("basics", which keeps the opening crew, and "all-in", with four from the faction) and one for each pair of factions. A plan is guidance only and never changes what shops offer.
+- A new run starts on the plan that uses most of its opening crew.
+- Shops frame plan members in green with a star. Any recruit can be starred or unstarred by hand.
+- After the second faction joins, the shop points to the plans that use both.
+- The plans were picked by simulation from every legal team (`src/game/content/plans.ts`). Re-run `npm run sim:plans` when kits or bonuses change.
+
+**Bonus strip:** active bonuses show as chips above the crew in the shop and prep, with faction progress like 1/2. In fights, yours are on the left and the rivals' rules on the right; money rules are left out. A rule flashes with its name when it kicks in. Tapping a chip explains it, and pauses the fight.
 
 Team modifiers are visible automatic run-long rules. Choose one of three at the start, with useful opening choices, and after elites/bosses. Target around three to five during a complete run, subject to route design. No modifier leveling or inventory limit initially. Existing crests can provide art. Effects must respect row-only positioning; earlier adjacency examples are superseded.
 

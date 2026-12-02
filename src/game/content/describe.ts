@@ -28,7 +28,9 @@ export function describeEffect(e: Effect, level: Level): string {
   switch (e.kind) {
     case 'damage': {
       const hits = (e.hits ?? 1) > 1 ? ` ${e.hits} times` : '';
-      return `Deals ${e.amount[i]} damage${hits} to ${TARGET[e.to]}`;
+      const hp = e.maxHpPct ? `${pct(e.maxHpPct)} of their max health` : '';
+      const flat = e.amount[i]! > 0 ? `${e.amount[i]} damage` : '';
+      return `Deals ${flat && hp ? `${flat} plus ${hp}` : flat || `${hp} as damage`}${hits} to ${TARGET[e.to]}`;
     }
     case 'heal':
       return e.to === 'self' ? `Heals ${e.amount[i]}` : `Heals ${TARGET[e.to]} for ${e.amount[i]}`;

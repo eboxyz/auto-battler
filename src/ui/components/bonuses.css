@@ -1,0 +1,189 @@
+/* Bonus chips and their flashes. Every chip is a 44 px target. */
+.bonus-chips {
+  display: flex;
+  gap: 4px;
+}
+
+.bonus-chip {
+  position: relative;
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 4px;
+  background: #241a2b;
+  border: 2px solid rgba(201, 164, 106, 0.6);
+  color: #d9cdb4;
+}
+
+.bonus-chip[data-active] {
+  border-color: #c9a46a;
+  color: var(--warm);
+}
+
+/* Not on yet: a dashed edge and a faded crest, not colour alone. */
+.bonus-chip:not([data-active]) {
+  border-style: dashed;
+}
+
+.bonus-chip:not([data-active]) .bonus-crest {
+  opacity: 0.7;
+  filter: grayscale(0.8);
+}
+
+.bonus-chip[aria-pressed='true'] {
+  border-color: var(--warm);
+  box-shadow: 0 0 0 2px var(--warm);
+}
+
+.bonus-crest,
+.bonus-face,
+.bonus-seal {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+
+.bonus-crest {
+  padding: 2px;
+  border-radius: 4px;
+  background: #f3e7cc;
+  object-fit: contain;
+}
+
+.bonus-face {
+  border-radius: 4px;
+}
+
+.bonus-seal {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: #7d2b33;
+  color: #f3e7cc;
+  font-family: var(--font-sign);
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.bonus-seal[data-group='front'] {
+  background: #8a5a36;
+}
+
+.bonus-seal[data-group='back'] {
+  background: #3b5f8a;
+}
+
+.bonus-seal[data-group='team'] {
+  background: #2f8f5b;
+}
+
+.bonus-seal[data-group='economy'] {
+  background: #a87708;
+}
+
+.bonus-seal[data-group='pending'] {
+  background: #1f7f8c;
+}
+
+.bonus-count {
+  font-family: var(--font-led);
+  font-size: 15px;
+}
+
+.bonus-chip[data-lit] {
+  z-index: 1;
+  border-color: #fff3b0;
+  box-shadow: 0 0 16px 3px rgba(255, 211, 77, 0.85);
+  animation: bonus-flash 0.5s ease-out;
+}
+
+.bonus-pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  padding: 1px 7px;
+  border-radius: 2px;
+  background: var(--warm);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+@keyframes bonus-flash {
+  0% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* ---------- Over the stage in a fight: yours on the left, theirs on the right ---------- */
+
+.battle-bonuses {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.battle-bonuses .bonus-chips {
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.battle-bonuses .bonus-chips:last-child:not(:first-child) {
+  flex: 0 0 92px;
+  justify-content: flex-end;
+}
+
+.battle-bonuses .bonus-chips:last-child:not(:first-child) .bonus-chip {
+  border-color: #b8322b;
+}
+
+.battle-bonuses .bonus-chips:last-child:not(:first-child) .bonus-pop {
+  left: auto;
+  right: 0;
+}
+
+.battle-stage {
+  position: relative;
+  min-height: 0;
+  display: grid;
+}
+
+.bonus-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bonus-info strong {
+  display: block;
+  font-size: 17px;
+}
+
+.bonus-info p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bonus-chip[data-lit] {
+    animation: none;
+  }
+}

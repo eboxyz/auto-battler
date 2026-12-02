@@ -10,6 +10,8 @@ Imported from the sibling Taipei 2004 project (`../kamuraocho1989`) on November 
 | `art/source/areas/<district>_<day\|night>.png` (12) + prompts | `art/source/areas/`: `east_district_*` → `east_*`; others unchanged | Codex | Accepted, except `xindian_*` (pending review there) |
 | `art/source/style/style_sheet.png` + prompt | `art/source/style/style_sheet.png` | Codex | Accepted; attach as the style reference for new illustrated art |
 
+| `art/source/sprites/<id>.png` (17): `lao_zhang`, `chen_daishu`, `a_jie`, `xiao_zhen`, `a_hao`, `a_xiong`, `gui_yi`, `a_shun`, `a_tai`, `jin_shao`, `da_kuai`, `vivi`, `lao_liu`, `tian_dong`, `tie_ge`, `secretary_lin`, `bao_zhu` | Matching IDs in `../kamuraocho1989/art/source/sprites/` | PixelLab | Reviewed as full-body 64×64 sprites. Foot baselines aligned to row 62. Shifted down 1 px: lao_zhang, a_hao, a_xiong, gui_yi, a_tai, jin_shao, lao_liu, tian_dong. Shifted down 2 px: chen_daishu, a_shun, da_kuai, vivi, secretary_lin. |
+
 Art made for Taipei Battler itself:
 
 | File | Made with | Notes |
@@ -19,6 +21,8 @@ Art made for Taipei Battler itself:
 | `art/source/sprites/intern.png`, `lao_zhou.png`, `jackpot.png` | Codex image generation using the character portraits and the A-Biao and Hai-shu sprite references | Transparent 64×64 battle sprites. Visually checked against the two references. |
 | `art/source/sprites/a_jian.png`, `yue_jie.png`, `coco.png` | Codex image generation using the character portraits and the A-Biao and Hai-shu sprite references | Transparent 64×64 battle sprites. Compared at native and double size. |
 | Under `art/source/items/`: `padded_jacket.png`, `plastic_stool.png`, `steel_toe_boots.png`, `energy_tonic.png`, `bolt_cutters.png`, `pager.png`, `red_envelope.png`, `herbal_tea.png`, `chicken_soup.png`, `temple_flag.png`, `firecrackers.png`, `jade_bangle.png`, `lucky_cat.png`, `eviction_notice.png`, `gold_chain.png` | Codex image generation with the approved style sheet and Hard Hat, November 17 | Transparent 1024×1024 PNGs. Trimmed WebP exports checked at 48 px. |
+
+| `art/source/sprites/troupe_runner.png`, `art/source/sprites/festival_dancer.png` | Built-in Codex ImageGen with A-Biao and Hai-shu as style references | Generated from the helper briefs in [SPRITES.md](SPRITES.md). Cropped to the silhouette, downscaled with nearest-neighbor, and placed on transparent 64×64 canvases with the lowest shoe pixel at row 62. Visual review alongside the references. |
 
 ## Preview studies
 

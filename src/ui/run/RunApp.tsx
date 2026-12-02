@@ -16,6 +16,7 @@ import { ACHIEVEMENT_BY_ID, buyPack, checkAchievements, recordRun, unlockSnapsho
 import { browserStore, clearRun, loadProfile, loadRun, saveProfile, saveRun } from '../../game/profile/save';
 import { act, battleFor, fightGold, newRun, type Action } from '../../game/run/run';
 import { fightOutcome } from '../../game/run/replay';
+import { fightBonuses, rivalBonuses } from '../../game/run/bonuses';
 import { newSeed } from '../../game/run/rng';
 import type { RunState } from '../../game/run/types';
 import { BattleView } from '../battle/BattleView';
@@ -51,7 +52,7 @@ function boot() {
 }
 
 /** `onDev` (dev builds only) links the start screen to the battle lab and roster. */
-export function RunApp({ onDev }: { onDev?: (tab: 'lab' | 'roster') => void }) {
+export function RunApp({ onDev, onHome }: { onDev?: (tab: 'lab' | 'roster') => void; onHome?: () => void }) {
   const [init] = useState(boot);
   const { store } = init;
   const [profile, setProfile] = useState<Profile>(init.profile);
@@ -115,7 +116,7 @@ export function RunApp({ onDev }: { onDev?: (tab: 'lab' | 'roster') => void }) {
   if (!run)
     return (
       <>
-        <StartScreen profile={profile} notice={notice} onStart={start} onOpen={setSide} onDev={onDev} />
+        <StartScreen profile={profile} notice={notice} onStart={start} onOpen={setSide} onDev={onDev} onHome={onHome} />
         {toast}
       </>
     );
@@ -129,6 +130,7 @@ export function RunApp({ onDev }: { onDev?: (tab: 'lab' | 'roster') => void }) {
         key={node.id}
         input={input}
         scene={{ title: encounter.name, mechanic: encounter.mechanic, ...encounterScene(encounter) }}
+        bonuses={{ you: fightBonuses(run), them: rivalBonuses(encounter), leader: run.leader }}
         // The engine's result (identical to what played) with the battle's length for the leaderboard.
         onContinue={() => dispatch({ type: 'fight_result', ...fightOutcome(run) })}
         next={{ win: node.kind === 'boss' && node.chapter === 2 && !run.endless ? 'See the ending' : node.kind === 'boss' || node.kind === 'elite' ? 'Choose a house rule' : 'Open shop', lose: 'See results' }}

@@ -9,14 +9,15 @@ import { CHARACTERS } from '../../game/content/characters';
 import { describeSkill, skillTiming } from '../../game/content/describe';
 import { ITEMS, itemResale } from '../../game/content/items';
 import { copiesToNext, levelOf, moveProblem, owned, resale } from '../../game/run/squad';
-import { ZONE_SIZE, type Recruit, type RunState, type Slot, type Zone } from '../../game/run/types';
+import { MAX_DEPLOYED, ZONE_SIZE, type Recruit, type RunState, type Slot, type Zone } from '../../game/run/types';
 import { Portrait } from '../components/Portrait';
 import { Gold, ItemIcon, ItemName, Sheet, itemLine } from './common';
+import { BonusSheet, PlanSheet, TargetStar } from './Plans';
 import { Figure } from './street';
 import type { Dispatch } from './RunApp';
 
 /** What the open sheet shows. `bag.for` opens the bag to give an item to one recruit. */
-export type Sel = { kind: 'recruit'; charId: string } | { kind: 'bag'; for?: string } | { kind: 'offer'; i: number } | { kind: 'rival'; i: number } | null;
+export type Sel = { kind: 'recruit'; charId: string } | { kind: 'bag'; for?: string } | { kind: 'offer'; i: number } | { kind: 'rival'; i: number } | { kind: 'bonus'; id: string } | { kind: 'plan' } | null;
 export type Mode = { kind: 'move'; charId: string } | { kind: 'equip'; bag: number } | null;
 export interface Note {
   text: string;
@@ -129,11 +130,18 @@ export function SquadBoard({ b, upgrade, room }: { b: Board; upgrade?: string; r
     return <Spot key={`${zone}${i}`} b={b} slot={slot} r={r} target={target} upgrade={!!r && r.charId === upgrade} room={!!room && !r && zone !== 'reserve'} onTap={() => tap(slot, r)} />;
   };
   const range = (zone: Zone) => Array.from({ length: ZONE_SIZE[zone] }, (_, i) => spot(zone, i));
+  const fighting = run.recruits.length - run.recruits.filter((r) => r.slot.zone === 'reserve').length;
   const benched = run.recruits.filter((r) => r.slot.zone === 'reserve').length;
 
   return (
     <section className="crew" data-mode={mode?.kind} aria-label="Your crew">
       <div className="crew-floor">
+        <span className="crew-count" data-room={room || undefined}>
+          <b>
+            {fighting}/{MAX_DEPLOYED}
+          </b>{' '}
+          fighting
+        </span>
         {ROWS.map(({ zone, label }) => (
           <div key={zone} className="crew-row" role="group" aria-label={`${label} row`}>
             <span className="crew-row-label" aria-hidden>
@@ -236,6 +244,8 @@ export function NoteLine({ note }: { note: Note }) {
 export function boardSheet(b: Board, shop: boolean): ReactNode | null {
   if (b.mode) return <ModeBar b={b} />;
   if (b.sel?.kind === 'recruit') return <CrewSheet key={b.sel.charId} b={b} charId={b.sel.charId} shop={shop} />;
+  if (b.sel?.kind === 'bonus') return <BonusSheet key={b.sel.id} b={b} id={b.sel.id} />;
+  if (b.sel?.kind === 'plan') return <PlanSheet b={b} />;
   if (b.sel?.kind === 'bag') return <BagSheet key={b.sel.for ?? ''} b={b} shop={shop} forId={b.sel.for} />;
   return null;
 }
@@ -324,6 +334,7 @@ function CrewSheet({ b, charId, shop }: { b: Board; charId: string; shop: boolea
               Lv {lv} {def.role.toLowerCase()} · {where}
             </small>
           </span>
+          {shop && <TargetStar b={b} charId={charId} />}
         </>
       }
       actions={

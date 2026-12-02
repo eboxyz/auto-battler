@@ -12,6 +12,7 @@ import { deployed } from '../../game/run/squad';
 import type { RunState } from '../../game/run/types';
 import { Portrait } from '../components/Portrait';
 import { BottomBar, Gold, Hud, ItemIcon, ItemName, KIND_LABEL, Sheet, itemLine } from './common';
+import { BonusBar } from './Plans';
 import type { Dispatch } from './RunApp';
 import { boardSheet, NoteLine, skillText, SquadBoard, useBoard, type Board } from './SquadBoard';
 
@@ -55,6 +56,7 @@ export function PrepScreen({ run, dispatch, onFight }: { run: RunState; dispatch
         {row('front')}
       </section>
       <div className="side mine">
+        <BonusBar b={b} />
         <SquadBoard b={b} />
       </div>
 

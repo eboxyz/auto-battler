@@ -16,6 +16,7 @@
   --st-floor: #3a2e3c;
   --st-plate: #c7a675;
   --st-bar: 68px;
+  --st-want: #3ddc84;
 }
 
 .street {
@@ -222,34 +223,383 @@
 
 .crew-banner {
   position: relative;
-  height: 34px;
+  height: 52px;
   margin: 0 -16px;
-  background: var(--backdrop) center 38% / cover no-repeat, var(--st-panel);
-  box-shadow: inset 0 -12px 12px -6px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(rgba(29, 21, 33, 0.62), rgba(29, 21, 33, 0.72)), var(--backdrop) center 38% / cover no-repeat, var(--st-panel);
 }
 
-.banner-count {
-  position: absolute;
-  right: 16px;
-  bottom: 6px;
-  padding: 1px 6px;
-  border-radius: 2px;
-  background: rgba(36, 26, 43, 0.85);
+.bonus-bar {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.crew-banner .bonus-bar {
+  padding: 0 16px;
+}
+
+/* Chips scroll sideways when a long run collects many; the plan button stays put. */
+.bonus-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.bonus-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.plan-button {
+  flex: none;
+  height: 44px;
+  padding: 0 10px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: #1f6b46;
+  border: 2px solid var(--st-want);
   color: var(--st-paper);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.plan-button b {
+  font-family: var(--font-led);
+  font-weight: 400;
+  font-size: 15px;
+}
+
+.plan-button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--warm);
+}
+
+.crew-count {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  left: 16px;
+  width: 40px;
+  color: rgba(243, 231, 204, 0.6);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.crew-count b {
+  display: block;
+  font-family: var(--font-led);
+  font-weight: 400;
+  font-size: 17px;
+  color: var(--st-paper);
+}
+
+.crew-count[data-room] b {
+  color: var(--warm);
+}
+
+/* ---------- Plans: who to look for ---------- */
+
+.target-star {
+  flex: none;
+  align-self: flex-start;
+  width: 48px;
+  min-height: 44px;
+  margin-left: auto;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  border-radius: 4px;
+  border: 2px dashed currentColor;
+  color: var(--st-paper-muted);
+  line-height: 1;
+}
+
+.target-star > span {
+  font-size: 19px;
+}
+
+.street .sheet-title .target-star small,
+.sheet-title .target-star small {
+  margin-top: 2px;
+  color: inherit;
+  font-size: 9px;
   font-weight: 800;
 }
 
-.banner-count[data-room] {
-  background: var(--st-paper);
+.target-star[aria-pressed='true'] {
+  border-style: solid;
+  border-color: var(--st-want);
+  background: #1f6b46;
+  color: #fff;
+}
+
+.lineup {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 2px 6px;
+  display: flex;
+  justify-content: center;
+  border-radius: 3px;
+  background: var(--st-floor);
+  color: var(--st-paper);
+}
+
+.lineup li {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lineup-fig {
+  height: 64px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.lineup b {
+  max-width: 100%;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lineup small {
+  font-size: 10px;
+  font-weight: 700;
+  color: #7fd6a8;
+}
+
+.lineup [data-state='reserve'] small {
+  color: var(--warm);
+}
+
+.lineup [data-state='missing'] small {
+  color: rgba(243, 231, 204, 0.6);
+}
+
+.lineup [data-state='missing'] .lineup-fig {
+  opacity: 0.45;
+}
+
+.tiers {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.tiers li {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.tiers b {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  border: 2px dashed currentColor;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.tiers [data-on] b {
+  border: 2px solid var(--st-paper-ink);
+  background: var(--warm);
+  color: var(--ink);
+  opacity: 1;
+}
+
+.tiers em {
+  font-style: normal;
+  font-weight: 700;
   color: var(--st-red);
 }
 
-.crew-banner .sign {
-  position: absolute;
-  left: 16px;
-  bottom: 5px;
+.prep .tiers em {
+  color: var(--orange);
+}
+
+.plan-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.plan-row {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 3px;
+  background: #fffaf0;
+  border: 2px solid #cdbb98;
+  text-align: left;
+}
+
+.plan-row[aria-checked='true'] {
+  background: #d9f2e2;
+  border-color: #1f6b46;
+  box-shadow: inset 5px 0 0 #1f6b46;
+}
+
+.plan-crests {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 44px;
+}
+
+.plan-crests img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.plan-crests img + img {
+  margin-left: -8px;
+}
+
+.plan-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.plan-body strong {
   font-size: 14px;
+}
+
+.plan-body small {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--st-paper-muted);
+}
+
+.plan-have {
+  flex: none;
+  font-family: var(--font-led);
+  font-size: 17px;
+}
+
+.sheet-tier {
+  padding: 5px 8px;
+  border-radius: 3px;
+  background: rgba(255, 211, 77, 0.45);
+}
+
+/* In your plan: the whole recruit gets a green frame and a star. Yellow stays "selected". */
+.store-spot {
+  position: relative;
+}
+
+.store-spot[data-wanted]::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: auto -3px 5px;
+  height: 122px;
+  border: 3px solid var(--st-want);
+  border-radius: 5px;
+  background: linear-gradient(rgba(61, 220, 132, 0.05), rgba(61, 220, 132, 0.28));
+  box-shadow: 0 0 14px rgba(61, 220, 132, 0.6);
+}
+
+.store-star,
+.store-crest {
+  position: absolute;
+  z-index: 3;
+  bottom: 102px;
+}
+
+/* Four across, the tags are a line taller. */
+.store-row[data-count='4'] .store-spot[data-wanted]::before {
+  height: 134px;
+}
+
+.store-row[data-count='4'] .store-star,
+.store-row[data-count='4'] .store-crest {
+  bottom: 114px;
+}
+
+.store-star {
+  right: 2px;
+  width: 22px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  background: var(--st-want);
+  color: #0d2b1b;
+  font-size: 14px;
+}
+
+.store-crest {
+  left: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px;
+  border-radius: 4px;
+  background: rgba(243, 231, 204, 0.85);
+}
+
+.store-crest img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+/* This recruit would switch a faction tier on. */
+.store-crest[data-lights] {
+  padding-right: 4px;
+  background: var(--warm);
+  color: var(--ink);
+  box-shadow: 0 0 10px var(--warm);
+}
+
+.store-crest b {
+  font-family: var(--font-led);
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.pack-sign-tiers {
+  display: grid;
+  gap: 2px;
+  padding: 0 12px 8px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.pack-sign-tiers b {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  margin-right: 3px;
+  border-radius: 3px;
+  background: var(--st-maroon);
+  color: var(--st-paper);
+  font-size: 11px;
 }
 
 .crew {
@@ -647,7 +997,7 @@
 
 .store {
   position: relative;
-  height: 192px;
+  height: 176px;
   margin: 0 -16px;
   padding: 0 12px;
   background: linear-gradient(rgba(10, 8, 14, 0.1), rgba(10, 8, 14, 0.3)), var(--scene) center 14% / 100% auto no-repeat, #182024;
@@ -990,11 +1340,16 @@
 }
 
 .shop[data-market] .store {
-  height: 162px;
+  height: 150px;
 }
 
-.shop[data-market] .crew-banner {
-  height: 28px;
+.shop[data-market] .crew-row .spot {
+  min-height: 74px;
+}
+
+/* The title and struck-out prices already say it's a market; the badges need the room. */
+.shop[data-market] .store > .sign {
+  display: none;
 }
 
 .street .free {
@@ -1891,19 +2246,24 @@
 /* Shorter phones: tighten the storefront and the floor. */
 @media (max-height: 660px) {
   .store {
-    height: 160px;
+    height: 146px;
+  }
+
+  .store > .sign {
+    display: none;
   }
 
   .shop[data-market] .store {
     height: 150px;
   }
 
-  .spot {
-    min-height: 76px;
+  .crew-row .spot,
+  .shop[data-market] .crew-row .spot {
+    min-height: 72px;
   }
 
   .crew-banner {
-    height: 26px;
+    height: 46px;
   }
 
   .ev-scene {

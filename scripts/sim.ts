@@ -8,12 +8,14 @@
  *   npm run sim -- --mods  # plus a team-modifier check
  *
  * Squads: Hai-shu + A-Di plus every 3-recruit combination from the pack pool and core, at the
- * levels a typical run reaches by that stage. No equipment, so results are conservative.
+ * levels a typical run reaches by that stage, with their faction bonuses. No equipment, so results
+ * are conservative.
  * Targets (docs/design.md §5): early fights 5–15 s, later fights 15–20 s.
  */
 import { OVERTIME_AT, runBattle, type BattleInput, type UnitSpec } from '../src/game/battle/engine';
 import { BALANCED_LEADER, CHARACTERS } from '../src/game/content/characters';
 import { ENCOUNTERS, encounterInput } from '../src/game/content/encounters';
+import { factionMods } from '../src/game/content/factions';
 import { ITEMS } from '../src/game/content/items';
 import { isSummoner, TEAM_MODS } from '../src/game/content/modifiers';
 import { packMembers, STARTING_PACKS } from '../src/game/content/packs';
@@ -126,7 +128,7 @@ for (const stage of STAGES) {
     for (const packs of packSets(stage)) {
       const results: Result[] = [];
       for (const { ids, specs } of squadsFor(stage, packs)) {
-        const { outcome, t, battle } = runBattle(encounterInput(enc, specs));
+        const { outcome, t, battle } = runBattle(encounterInput(enc, specs, factionMods(ids)));
         const kos = battle.units.filter((u) => u.side === 'you' && !u.helper && u.koAt !== undefined).map((u) => u.koAt!);
         const r: Result = { win: outcome === 'win', t, timeout: battle.reason === 'timeout', firstKo: kos.length ? Math.min(...kos) : null };
         results.push(r);
@@ -178,7 +180,7 @@ if (showItems || showMods) {
     for (const encId of stage.encounters) {
       const enc = ENCOUNTERS[encId]!;
       for (const packs of packSets(stage))
-        for (const { specs } of squadsFor(stage, packs)) if (k++ % SAMPLE_EVERY === 0) cases.push({ ...encounterInput(enc, specs), theme: enc.theme, enc: encId });
+        for (const { ids, specs } of squadsFor(stage, packs)) if (k++ % SAMPLE_EVERY === 0) cases.push({ ...encounterInput(enc, specs, factionMods(ids)), theme: enc.theme, enc: encId });
     }
 }
 const baseWin = cases.map((c) => runBattle(c).outcome === 'win');
@@ -218,7 +220,7 @@ if (showMods) {
   themeBaseRow();
   const rows = Object.values(TEAM_MODS)
     .filter((m) => m.group !== 'economy')
-    .map((m) => ({ m, won: cases.map((c) => runBattle({ ...c, mods: { ...c.mods, you: [m] } }).outcome === 'win') }));
+    .map((m) => ({ m, won: cases.map((c) => runBattle({ ...c, mods: { ...c.mods, you: [...(c.mods?.you ?? []), m] } }).outcome === 'win') }));
   for (const { m, won } of rows.sort((a, b) => b.won.filter(Boolean).length - a.won.filter(Boolean).length)) {
     let extra = '';
     if (m.requires === 'summoner') {

@@ -10,9 +10,11 @@
 import type { BattleInput } from '../battle/engine';
 import { CHARACTERS } from '../content/characters';
 import { ENCOUNTERS, encounterInput, type EncounterDef } from '../content/encounters';
+import { factionMods } from '../content/factions';
 import { LEADERS, STARTING_LEADERS } from '../content/leaders';
 import { modFits, TEAM_MODS } from '../content/modifiers';
 import { PACKS, STARTING_PACKS } from '../content/packs';
+import { defaultPlan, PLANS, plansFor, targetable } from '../content/plans';
 import type { PackId, TeamModDef } from '../content/types';
 import { EVENTS, eventCtx, type EventChoice, type PickArgs } from './events';
 import { CAMPAIGN_CHAPTERS } from './endless';
@@ -91,8 +93,9 @@ export function battleFor(run: RunState): { input: BattleInput; encounter: Encou
   const node = currentNode(run);
   const encounter = node?.rival ?? (node?.encounter ? ENCOUNTERS[node.encounter] : undefined);
   if (!node || !encounter || (run.phase.kind !== 'prep' && run.phase.kind !== 'fight')) throw new Error('No fight to prepare.');
-  const mods = [...run.mods.map((id) => TEAM_MODS[id]!), perkMod(run), pendingMod(run)].filter((m): m is TeamModDef => !!m);
-  return { input: encounterInput(encounter, squadSpecs(run), mods), encounter, node };
+  const squad = squadSpecs(run);
+  const mods = [...run.mods.map((id) => TEAM_MODS[id]!), ...factionMods(squad.map((s) => s.charId)), perkMod(run), pendingMod(run)].filter((m): m is TeamModDef => !!m);
+  return { input: encounterInput(encounter, squad, mods), encounter, node };
 }
 
 export function fightProblem(run: RunState): string | null {
@@ -130,7 +133,13 @@ export type Action =
   | { type: 'move'; from: Slot; to: Slot }
   | { type: 'equip'; bag: number; charId: string }
   | { type: 'unequip'; charId: string }
-  | { type: 'leave_shop' };
+  | { type: 'leave_shop' }
+  /** Follows a team plan (null to stop), or stars and unstars one recruit. Guidance only. */
+  | { type: 'plan'; id: string | null }
+  | { type: 'target'; charId: string };
+
+/** Actions that only change guidance: allowed at any time, and left out of the replay history. */
+const GUIDANCE: Action['type'][] = ['plan', 'target'];
 
 /** What a new profile has: used for runs created without one (tests, the bot, dev links). */
 export const DEFAULT_UNLOCKS: Unlocks = { packs: STARTING_PACKS, leaders: STARTING_LEADERS };
@@ -146,7 +155,7 @@ export function newRun(opts: { seed: number; leader: string; pack: PackId; id?: 
   if (!unlocks.leaders.includes(leader.id)) throw new Error(`${leader.id} isn't unlocked.`);
   if (!unlocks.packs.includes(opts.pack)) throw new Error(`${opts.pack} isn't unlocked.`);
   const run: RunState = {
-    v: 2,
+    v: 3,
     id: opts.id ?? `seed-${opts.seed}`,
     seed: opts.seed,
     unlocks,
@@ -167,6 +176,8 @@ export function newRun(opts: { seed: number; leader: string; pack: PackId; id?: 
     pending: null,
     shopBoost: null,
     log: [],
+    plan: null,
+    targets: [],
     used: {},
     history: [],
   };
@@ -175,6 +186,11 @@ export function newRun(opts: { seed: number; leader: string; pack: PackId; id?: 
   // The first pack brings its starter, free (it sells for nothing, like the leader's pair).
   const starter = PACKS[opts.pack].starter;
   if (starter && !owned(run, starter)) addRecruit(run, starter, 1, 0);
+  const plan = defaultPlan(
+    run.packs,
+    run.recruits.map((r) => r.charId),
+  );
+  if (plan) Object.assign(run, { plan: plan.id, targets: [...plan.fighters] });
   run.phase = { kind: 'start_mod', offer: startOffer(run) };
   return run;
 }
@@ -354,9 +370,21 @@ export function act(prev: RunState, a: Action): RunState {
       run.phase = { kind: 'map' };
       break;
     }
+    case 'plan': {
+      const plan = a.id === null ? null : PLANS[a.id];
+      if (a.id !== null && (!plan || !plansFor(run.packs).includes(plan))) throw new Error("That plan needs a faction you don't have.");
+      run.plan = plan?.id ?? null;
+      run.targets = [...(plan?.fighters ?? [])];
+      break;
+    }
+    case 'target':
+      if (run.targets.includes(a.charId)) run.targets = run.targets.filter((id) => id !== a.charId);
+      else if (owned(run, a.charId) || targetable(run.packs).includes(a.charId)) run.targets.push(a.charId);
+      else throw new Error("They can't appear in this run's shops.");
+      break;
   }
   // Accepted: record it so the run can be replayed and verified.
-  run.history?.push(structuredClone(a));
+  if (!GUIDANCE.includes(a.type)) run.history?.push(structuredClone(a));
   return run;
 }
 

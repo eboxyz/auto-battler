@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS } from '../content/characters';
 import { ENCOUNTERS, encounterInput } from '../content/encounters';
+import manifest from '../../generated/art-manifest.json';
 import { HELPERS } from '../content/helpers';
 import type { Level, Row } from '../content/types';
 import { ITEMS, itemPrice, itemResale } from '../content/items';
@@ -370,6 +371,7 @@ describe('content', () => {
   it('refers only to known characters and helpers', () => {
     for (const d of Object.values(CHARACTERS))
       for (const e of d.skill.effects) if (e.kind === 'summon') expect(HELPERS[e.helper], `${d.id} → ${e.helper}`).toBeDefined();
+    for (const h of Object.values(HELPERS)) expect(manifest.sprites, h.id).toContain(h.art);
     for (const enc of Object.values(ENCOUNTERS)) for (const u of enc.squad) expect(CHARACTERS[u.charId], `${enc.id} → ${u.charId}`).toBeDefined();
   });
 

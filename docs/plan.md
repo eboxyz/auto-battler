@@ -80,6 +80,16 @@ The app’s battle lab picks a preset squad and any draft encounter; in dev, `?f
 
 **Later shops (Nov 18):** once the second pack joins, the first offer is a pair (two copies, 5 gold), and about one shop in three adds a special (`lateShop` in `shop.ts`; `Offer.copies`). The shop UI shows pairs as part of the visual rebuild.
 
+**Faction bonuses, bonus strip and team plans (Dec 2):** rules in design.md §7.
+- **Logic:**
+  - `content/factions.ts` (tiers) and `content/plans.ts` (plans). `battleFor` adds the bonuses to your side.
+  - `run/bonuses.ts` lists everything helping a side, for the screens.
+  - The `plan` and `target` actions only change guidance, so they're left out of the replay history.
+- **Saves:** runs are now version 3 (`plan`, `targets`). Older runs migrate without a plan and lose their replay history, because their recorded fights were fought without bonuses.
+- **Screens:** `components/BonusChips.tsx` (chips), `run/Plans.tsx` (strip, plan and faction sheets, star). The second-faction pick lists each faction's bonuses.
+- **Whole-run bot** (100 seeds per faction and route, same seeds before and after): Miaokou 93–98% → 97–99%, Molong 62–83% → 85–96%, Yuejian 79–94% → 93–100%. The campaign is now easy for the bot, so revisit later difficulty after real play. Endless medians barely move (floors 19–23).
+- **Helpers** use their own sprites (Troupe Runner, Festival Dancer) and are no longer tinted.
+
 ## 5. Saves and progression: done (November 18), pending your playtest
 
 - **Logic** (`src/game/profile/`, no UI):
@@ -130,3 +140,13 @@ Guaranteed-safe opening without a prep screen, brief contextual teaching skipped
 **Leaderboard (next):**
 - A Vercel deployment of the game, plus a serverless function that replays each submission (`replay`) before storing it in a free database.
 - Display names, no accounts.
+
+## 8. Rounds mode: first version built (December 2), first playtest done
+
+Rules, balance and code map are in [rounds.md](rounds.md). The question it has to answer: after one run, do you want another? If yes, it replaces the original mode and gets leaders, more monsters, sound and progression. If no, find out why before building more.
+
+**First playtest (December 2):** "fine", and "definitely better than before". Whether they wanted another run wasn't answered, so the original mode stays for now.
+
+## 9. Look and feel: animation plan proposed (December 2)
+
+Pixel art, in five batches, starting with Hai-shu from start to finish. The full list, the batches and the first brief for Codex are in [look-and-feel.md](look-and-feel.md). Pixel and "in batches" are decided; the batches themselves await approval.

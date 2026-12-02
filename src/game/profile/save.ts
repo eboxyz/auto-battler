@@ -20,7 +20,7 @@ export const PROFILE_KEY = 'taipei-battler.profile';
 export const RUN_KEY = 'taipei-battler.run';
 
 export const PROFILE_VERSION = 1;
-export const RUN_VERSION = 2;
+export const RUN_VERSION = 3;
 
 type Migration = (old: Record<string, unknown>) => Record<string, unknown>;
 /**
@@ -32,6 +32,9 @@ export const RUN_MIGRATIONS: Record<number, Migration> = {
   // v2 (endless mode): runs can keep going after Tian-dong and record their actions for replay.
   // Older runs have no history, so they can't be verified for the leaderboard.
   1: (d) => ({ ...d, endless: false, history: null }),
+  // v3 (faction bonuses, team plans): fights already recorded were fought without the bonuses, so
+  // their results would no longer match a replay. The run carries on; it just can't be verified.
+  2: (d) => ({ ...d, plan: null, targets: [], history: null }),
 };
 
 export function migrate(raw: unknown, version: number, steps: Record<number, Migration>): Record<string, unknown> {
