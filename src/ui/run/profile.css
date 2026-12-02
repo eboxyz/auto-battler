@@ -1,0 +1,365 @@
+/* Saves and progression: Rep, the start screen's leader and pack choices, the journal, the pack
+   shop, achievement toasts and giving up a run. Kept apart from run.css, which the shop/prep
+   rebuild owns. */
+
+.rep {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.rep i {
+  font-style: normal;
+  color: var(--warm);
+}
+
+/* ---------- Start ---------- */
+
+.start-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.start-links {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.start-links .btn {
+  flex: 1;
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--warm);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.choice.leader {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.choice.leader .leader-face {
+  width: 48px;
+  height: 48px;
+  aspect-ratio: auto;
+}
+
+.leader-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.choice.locked {
+  opacity: 0.6;
+}
+
+.choice.locked .leader-face {
+  filter: grayscale(1);
+}
+
+.pack-locked {
+  border-left: 4px dashed var(--muted);
+}
+
+/* ---------- Packs ---------- */
+
+.pack-offer {
+  display: grid;
+  gap: 6px;
+}
+
+.pack-offer .pack-card {
+  pointer-events: none;
+}
+
+.pack-offer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.small {
+  font-size: 13px;
+}
+
+.btn.back {
+  min-width: 44px;
+  padding: 0 12px;
+}
+
+/* ---------- Journal ---------- */
+
+.records {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.records div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: var(--night-2);
+}
+
+.records strong {
+  font-size: 20px;
+}
+
+.records small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.achievements {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.achievements li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--night-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.achievements li:not([data-got]),
+.achievements li[data-got='false'] {
+  color: var(--muted);
+}
+
+.achievements .check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  font-weight: 900;
+  font-size: 13px;
+}
+
+.achievements li[data-got='true'] .check,
+.achievements li[data-got=''] .check {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--ink);
+}
+
+.card-pack {
+  margin-bottom: 14px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+/* Business cards, after Taipei 2004's card binder: paper, ink border, printed shadow. */
+.biz-card {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 2px solid var(--ink);
+  border-top: 5px solid var(--c1, var(--ink));
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-print);
+}
+
+.biz-card[data-met='false'] {
+  background: #cfc8bb;
+}
+
+.biz-card[data-met='false'] .biz-portrait {
+  filter: grayscale(1) brightness(0.75);
+}
+
+.biz-portrait {
+  flex: none;
+  width: 44px;
+  aspect-ratio: 3 / 4;
+  border-radius: 4px;
+  border: 2px solid var(--ink);
+  overflow: hidden;
+}
+
+.biz-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.biz-name {
+  font-weight: 900;
+  font-size: 14px;
+  line-height: 1.1;
+}
+
+.biz-name .zh {
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.biz-role {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+
+.biz-note {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.pairs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.pairs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--night-2);
+  font-size: 14px;
+}
+
+.pairs li[data-met='false'] {
+  opacity: 0.6;
+}
+
+/* ---------- Results ---------- */
+
+.result-rep {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.result-rep p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ---------- Achievement toast ---------- */
+
+.toast {
+  position: fixed;
+  z-index: 50;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(528px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+  background: var(--warm);
+  color: var(--ink);
+  box-shadow: var(--shadow-print);
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.35;
+  animation: toast-in 0.25s ease-out;
+}
+
+.toast small {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+@keyframes toast-in {
+  from {
+    transform: translate(-50%, -16px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+/* ---------- Giving up a run ---------- */
+
+.give-up {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.give-up span {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+
+.give-up .btn.danger {
+  background: var(--red);
+  color: var(--text);
+}
+
+/* ---------- Score and the victory choice ---------- */
+
+.result-score {
+  font-size: 16px;
+}
+
+.result-score strong {
+  color: var(--warm);
+  font-size: 20px;
+}
+
+.victory-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}

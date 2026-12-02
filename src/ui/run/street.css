@@ -1,0 +1,1926 @@
+/*
+ * The "one street" look (docs/ui-direction-for-codex.md, mockups in art/previews/ui/). Scoped to
+ * screens with the `street` class. Pavement, plates, tags, cards and sign plates are drawn here
+ * at the mockups' sizes until Codex's art replaces them.
+ */
+
+:root {
+  --st-panel: #241a2b;
+  --st-panel-2: #34283d;
+  --st-frame: #c9a46a;
+  --st-maroon: #7d2b33;
+  --st-paper: #f3e7cc;
+  --st-paper-ink: #2a1f1a;
+  --st-paper-muted: #6d5a48;
+  --st-red: #b8322b;
+  --st-floor: #3a2e3c;
+  --st-plate: #c7a675;
+  --st-bar: 68px;
+}
+
+.street {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+}
+
+.street::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #1d1521;
+}
+
+/* ---------- Header: sign plates ---------- */
+
+.st-head {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  margin: 0 -16px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 8px;
+  background: var(--st-panel);
+  border-bottom: 3px solid var(--st-frame);
+}
+
+.st-head-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.st-where {
+  flex: 1;
+  min-width: 0;
+}
+
+.st-tag {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  background: var(--st-maroon);
+  color: var(--st-paper);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.st-tag-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-pips {
+  flex: none;
+  display: inline-flex;
+  gap: 3px;
+}
+
+.st-pips i {
+  width: 6px;
+  height: 6px;
+  border: 1px solid rgba(243, 231, 204, 0.6);
+}
+
+.st-pips i[data-on] {
+  background: rgba(243, 231, 204, 0.6);
+}
+
+.st-pips i[data-now] {
+  background: var(--warm);
+  border-color: var(--warm);
+}
+
+.st-title {
+  margin: 3px 0 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(20px, 6.2vw, 26px);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: var(--st-paper);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-title[data-long] {
+  font-size: clamp(18px, 5.2vw, 22px);
+}
+
+.st-rules {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--st-panel-2);
+  border: 2px solid rgba(201, 164, 106, 0.6);
+  color: var(--st-paper);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.st-rules b {
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 2px;
+  background: var(--st-maroon);
+  font-size: 12px;
+}
+
+.st-rules[aria-expanded='true'] {
+  border-color: var(--warm);
+}
+
+/* The gold counter: an LED display in a frame. */
+.st-gold {
+  min-width: 70px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 2px 10px;
+  border-radius: 3px;
+  background: #120d14;
+  border: 2px solid var(--st-frame);
+  box-shadow: inset 0 0 0 2px #000;
+}
+
+.st-gold small {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--st-frame);
+}
+
+.st-gold b {
+  font-family: var(--font-led);
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--warm);
+  text-shadow: 0 0 6px rgba(255, 211, 77, 0.55);
+}
+
+.st-gold[data-pulse] {
+  animation: gold-pulse 0.45s ease-out;
+}
+
+.st-rules-panel {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 100%;
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  border-radius: 3px;
+  background: var(--st-paper);
+  color: var(--st-paper-ink);
+  border: 2px solid var(--st-paper-ink);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.st-rules-panel .hud-pending {
+  color: var(--st-maroon);
+}
+
+/* ---------- Sign labels ---------- */
+
+.sign {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 2px;
+  background: rgba(36, 26, 43, 0.85);
+  border: 2px solid var(--st-frame);
+  color: var(--st-paper);
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sign-red {
+  background: var(--st-maroon);
+  border-color: rgba(243, 231, 204, 0.4);
+}
+
+/* ---------- The crew on the pavement ---------- */
+
+.crew-banner {
+  position: relative;
+  height: 34px;
+  margin: 0 -16px;
+  background: var(--backdrop) center 38% / cover no-repeat, var(--st-panel);
+  box-shadow: inset 0 -12px 12px -6px rgba(0, 0, 0, 0.55);
+}
+
+.banner-count {
+  position: absolute;
+  right: 16px;
+  bottom: 6px;
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: rgba(36, 26, 43, 0.85);
+  color: var(--st-paper);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.banner-count[data-room] {
+  background: var(--st-paper);
+  color: var(--st-red);
+}
+
+.crew-banner .sign {
+  position: absolute;
+  left: 16px;
+  bottom: 5px;
+  font-size: 14px;
+}
+
+.crew {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0 -16px;
+  padding: 4px 16px 8px;
+  background: var(--st-floor);
+}
+
+/* Paving stones in perspective, under everything. */
+.crew::before {
+  content: '';
+  position: absolute;
+  inset: -170% -60% -20%;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 46px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 36px),
+    linear-gradient(#46384b, #2f2533);
+  transform: perspective(320px) rotateX(30deg);
+  transform-origin: 50% 100%;
+}
+
+.crew-floor {
+  display: grid;
+  gap: 2px;
+}
+
+.crew-row {
+  display: grid;
+  grid-template-columns: 34px repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 4px;
+}
+
+.crew-row-label {
+  align-self: end;
+  margin-bottom: 8px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(243, 231, 204, 0.55);
+}
+
+/* A spot: the fighter standing on a floor plate. The whole spot is the tap target. */
+.spot {
+  position: relative;
+  min-width: 0;
+  min-height: 82px;
+  padding: 0 0 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  border-radius: 8px;
+}
+
+.spot-fig {
+  position: relative;
+  z-index: 1;
+  width: 64px;
+  height: 64px;
+  margin-bottom: -8px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.fig-sprite {
+  display: block;
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+.fig-standee {
+  width: 38px;
+  height: 50px;
+  margin-bottom: 6px;
+  border: 2px solid var(--st-paper-ink);
+  outline: 2px solid var(--st-paper);
+  border-radius: 2px;
+}
+
+.plate {
+  display: block;
+  width: 76%;
+  height: 14px;
+  border-radius: 2px;
+  background: linear-gradient(#d6b786, #b8955f);
+  border: 1px solid #6e5232;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  transform: skewX(-24deg);
+}
+
+.spot[data-filled='false'] .plate {
+  background: rgba(214, 183, 134, 0.12);
+  border: 1px dashed rgba(214, 183, 134, 0.55);
+  box-shadow: none;
+}
+
+/* Room to hire: empty fighting spots glow while a new recruit is on offer. */
+.spot[data-room] .plate {
+  border-color: rgba(255, 211, 77, 0.8);
+  background: rgba(255, 211, 77, 0.14);
+  animation: room-pulse 1.4s ease-in-out infinite alternate;
+}
+
+.spot[data-room] .spot-plus {
+  color: var(--warm);
+}
+
+@keyframes room-pulse {
+  to {
+    background: rgba(255, 211, 77, 0.32);
+  }
+}
+
+.spot-plus {
+  margin-bottom: 14px;
+  font-size: 18px;
+  font-weight: 700;
+  color: rgba(214, 183, 134, 0.55);
+}
+
+.spot-hint {
+  margin-bottom: 16px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--cyan);
+  text-shadow: 0 1px 0 #000;
+}
+
+.fig-level {
+  position: absolute;
+  top: 2px;
+  right: -4px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--st-panel);
+  border: 1px solid var(--st-frame);
+  color: var(--st-paper);
+  font-family: var(--font-led);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.fig-level[data-level='2'] {
+  background: var(--cyan);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.fig-level[data-level='3'] {
+  background: var(--warm);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.fig-item {
+  position: absolute;
+  z-index: 2;
+  right: 8%;
+  bottom: 4px;
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 1px 0 #000);
+}
+
+.fig-tag {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 2px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--st-paper);
+  color: var(--st-red);
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.spot[data-out] .spot-fig {
+  opacity: 0.5;
+}
+
+/* Selected: a lit plate and a marker over the head, not colour alone. */
+.spot[data-selected] .plate {
+  background: linear-gradient(#ffe48a, #f5c33b);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink), 0 0 14px rgba(255, 211, 77, 0.8);
+}
+
+.spot[data-selected]::before,
+.spot[data-upgrade]::before {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  top: -2px;
+  left: 50%;
+  translate: -50% 0;
+  border: 7px solid transparent;
+  border-top-color: var(--warm);
+}
+
+.spot[data-upgrade]::before {
+  border-top-color: var(--cyan);
+}
+
+.spot[data-upgrade] .plate {
+  background: linear-gradient(#a8fbff, #2ec9d6);
+  box-shadow: 0 0 14px var(--cyan);
+  animation: plate-pulse 1s ease-in-out infinite alternate;
+}
+
+.spot[data-target='true'] .plate {
+  background: rgba(46, 240, 255, 0.3);
+  border: 1px solid var(--cyan);
+  box-shadow: 0 0 12px rgba(46, 240, 255, 0.7);
+}
+
+.spot[data-target='false'] {
+  opacity: 0.35;
+}
+
+/* After a purchase, move or equip: the plate glows and the fighter hops onto it. */
+.street .flash {
+  inset: auto 14% 2px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(46, 240, 255, 0.35);
+  box-shadow: 0 0 18px 6px var(--cyan);
+}
+
+.spot-fig[data-hop] {
+  animation: hop 0.55s ease-out;
+}
+
+@keyframes hop {
+  0% {
+    transform: translateY(-20px);
+  }
+  55% {
+    transform: translateY(0);
+  }
+  75% {
+    transform: translateY(-5px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes plate-pulse {
+  to {
+    box-shadow: 0 0 4px var(--cyan);
+  }
+}
+
+/* ---------- Reserve bench and bag ---------- */
+
+.crew-dock {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.bench,
+.bag-cell {
+  position: relative;
+  min-height: 74px;
+  border-radius: 4px;
+  background: rgba(36, 26, 43, 0.88);
+  border: 2px solid #5b4632;
+}
+
+.bench {
+  padding: 16px 6px 4px;
+}
+
+.dock-label {
+  position: absolute;
+  top: 2px;
+  left: 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(243, 231, 204, 0.75);
+}
+
+.dock-label b {
+  color: var(--warm);
+}
+
+.bench-seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+/* Benched fighters sit behind the bench: only their upper body shows. */
+.bench .spot {
+  min-height: 54px;
+  padding: 0;
+}
+
+.bench .spot-fig {
+  height: 42px;
+  margin-bottom: -2px;
+  overflow: hidden;
+  align-items: flex-start;
+}
+
+.bench .fig-standee {
+  margin: 0;
+}
+
+.bench .plate {
+  position: relative;
+  z-index: 2;
+  width: 92%;
+  height: 11px;
+  transform: none;
+  background: linear-gradient(#8a5a36, #5e3b22);
+  border: 1px solid #3a2414;
+}
+
+.bench .spot[data-filled='false'] .plate {
+  background: linear-gradient(#6b4a30, #4a321f);
+  border: 1px solid #3a2414;
+}
+
+.bench .spot-plus,
+.bench .spot-hint {
+  margin-bottom: 8px;
+}
+
+.bench .fig-level {
+  top: 0;
+}
+
+.bench .fig-item {
+  width: 18px;
+  height: 18px;
+  bottom: 0;
+  right: 4%;
+}
+
+.bench .spot[data-selected]::before {
+  top: -10px;
+}
+
+.bag-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 6px 6px;
+  color: var(--st-paper);
+}
+
+.bag-cell[data-selected] {
+  border-color: var(--warm);
+  box-shadow: 0 0 0 1px var(--warm);
+}
+
+.bag-icons {
+  height: 34px;
+  display: flex;
+  align-items: center;
+}
+
+.bag-icons .item-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.bag-icons .item-icon + .item-icon {
+  margin-left: -10px;
+}
+
+.bag-empty {
+  font-size: 12px;
+  color: rgba(243, 231, 204, 0.5);
+}
+
+/* ---------- The storefront: recruits under the shutter ---------- */
+
+.store {
+  position: relative;
+  height: 192px;
+  margin: 0 -16px;
+  padding: 0 12px;
+  background: linear-gradient(rgba(10, 8, 14, 0.1), rgba(10, 8, 14, 0.3)), var(--scene) center 14% / 100% auto no-repeat, #182024;
+  border-top: 3px solid var(--st-frame);
+}
+
+.store > .sign {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  left: 16px;
+}
+
+.store-row {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 6px;
+}
+
+.store-row[data-count='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.store-row[data-count='5'],
+.store-row[data-count='6'] {
+  height: auto;
+  padding-top: 40px;
+}
+
+.store:has(.store-row[data-count='5']),
+.store:has(.store-row[data-count='6']) {
+  height: auto;
+}
+
+.store-spot {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 0 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--st-paper-ink);
+}
+
+.store-fig {
+  position: relative;
+  z-index: 1;
+  min-height: 64px;
+  margin-bottom: -4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.store-fig .fig-sprite,
+.store-fig .fig-standee {
+  margin-bottom: -8px;
+}
+
+.store-fig .fig-standee {
+  margin-bottom: -2px;
+}
+
+.store-fig .plate {
+  width: 58px;
+  height: 10px;
+}
+
+/* Paper price tags. */
+.tag {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name price'
+    'meta price';
+  column-gap: 4px;
+  padding: 4px 6px 5px;
+  border-radius: 2px;
+  background: var(--st-paper);
+  border-top: 3px solid var(--c1, var(--st-frame));
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  text-align: left;
+}
+
+.tag-name {
+  grid-area: name;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tag-meta {
+  grid-area: meta;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--st-paper-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.store-spot[data-owned] .tag-meta,
+.store-spot[data-blocked] .tag-meta {
+  color: var(--st-red);
+}
+
+.tag-price {
+  grid-area: price;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 13px;
+}
+
+.tag-price s {
+  font-size: 10px;
+  color: var(--st-paper-muted);
+}
+
+/* A pair of copies sold together. */
+.tag-x {
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--st-maroon);
+  color: var(--st-paper);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 15px;
+}
+
+.store-spot[data-poor] .tag-price .gold {
+  color: var(--st-red);
+}
+
+.store-spot[data-blocked] .store-fig {
+  opacity: 0.45;
+}
+
+/* Four across: name, benefit and price on their own lines. */
+.store-row[data-count='4'] .tag {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'name' 'meta' 'price';
+  padding: 3px 5px 4px;
+}
+
+.store-row[data-count='4'] .tag-name {
+  font-size: 12px;
+}
+
+.store-row[data-count='4'] .tag-price {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+.store-spot[data-selected] .tag {
+  background: var(--warm);
+  outline: 2px solid var(--st-paper-ink);
+  translate: 0 -3px;
+}
+
+.store-spot[data-selected] .plate {
+  background: linear-gradient(#ffe48a, #f5c33b);
+  box-shadow: 0 0 12px rgba(255, 211, 77, 0.8);
+}
+
+.store-spot.sold .store-fig {
+  height: 64px;
+}
+
+.tag-sold {
+  display: block;
+  text-align: center;
+  background: #cbbfa6;
+  color: #8a2a2a;
+  border-top-color: #8a2a2a;
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  rotate: -4deg;
+}
+
+/* ---------- The counter: items and reroll ---------- */
+
+.counter {
+  margin: 0 -16px;
+  padding: 8px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(#5a4330, #3d2c20);
+  border-top: 3px solid #2a1c12;
+  border-bottom: 3px solid #2a1c12;
+}
+
+.counter-item {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: rgba(36, 26, 43, 0.75);
+  border: 2px solid transparent;
+  color: var(--st-paper);
+  text-align: left;
+}
+
+.counter-item .item-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.counter-item > span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.counter-name {
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.counter-item[data-special] .counter-name {
+  color: var(--warm);
+}
+
+.counter-item .gold {
+  font-size: 12px;
+  color: var(--warm);
+}
+
+.counter-item[data-poor] .gold {
+  color: var(--orange);
+}
+
+.counter-item[data-selected] {
+  border-color: var(--warm);
+  background: var(--st-panel-2);
+}
+
+.counter-item.sold {
+  justify-content: center;
+  background: transparent;
+  border: 2px dashed rgba(243, 231, 204, 0.25);
+  color: rgba(243, 231, 204, 0.5);
+  font-size: 12px;
+}
+
+/* ---------- Buttons: physical plates ---------- */
+
+.street .btn {
+  border-radius: 4px;
+  border: 2px solid #1a1218;
+  background: #4a3550;
+  color: var(--st-paper);
+  box-shadow: 0 3px 0 #120c14;
+}
+
+.street .btn:active:not(:disabled) {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 #120c14;
+}
+
+.street .btn.primary {
+  min-height: 50px;
+  background: linear-gradient(#ffdc6a, #f5c33b);
+  color: var(--ink);
+  border-color: var(--st-paper-ink);
+  box-shadow: 0 3px 0 #8a6510;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+}
+
+.street .btn.primary .gold {
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.street .reroll {
+  flex: none;
+  min-width: 76px;
+  min-height: 52px;
+  padding: 2px 10px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  background: var(--st-maroon);
+  font-size: 14px;
+  line-height: 1.15;
+}
+
+.street .reroll .gold,
+.street .reroll .free {
+  font-size: 12px;
+}
+
+.street .sheet-actions .btn.wide {
+  width: auto;
+}
+
+.street .sheet-actions .sheet-close {
+  min-width: 76px;
+  background: var(--st-panel-2);
+}
+
+/* Markets have three items: a two-column counter, and a slightly shorter storefront. */
+.shop[data-market] .counter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 6px 16px;
+}
+
+.shop[data-market] .counter-item {
+  min-height: 46px;
+}
+
+.shop[data-market] .store {
+  height: 162px;
+}
+
+.shop[data-market] .crew-banner {
+  height: 28px;
+}
+
+.street .free {
+  color: #7dffb0;
+}
+
+/* ---------- Bottom bar, notes and the business card ---------- */
+
+.street .bottom-bar {
+  padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 10px);
+  background: linear-gradient(to top, var(--st-panel) calc(env(safe-area-inset-bottom, 0px) + var(--st-bar)), transparent 0);
+}
+
+.street .bottom-bar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--st-bar));
+  height: 3px;
+  background: var(--st-frame);
+}
+
+.street .bottom-note {
+  margin-bottom: 14px;
+  border-radius: 3px;
+  background: var(--st-paper);
+  color: var(--st-paper-ink);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.street .bottom-note [data-tone='warn'] {
+  color: var(--st-red);
+  font-weight: 700;
+}
+
+.street .mode-bar {
+  margin-top: 6px;
+  background: var(--st-panel-2);
+  border-radius: 4px;
+}
+
+.street .sheet {
+  margin-bottom: 14px;
+  max-height: min(46vh, 360px);
+  border-radius: 4px;
+  background: var(--st-paper);
+  color: var(--st-paper-ink);
+  border: 2px solid var(--st-paper-ink);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.4), 0 -6px 24px rgba(0, 0, 0, 0.45);
+}
+
+.street .sheet-title strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: 0.01em;
+}
+
+.street .sheet-title small {
+  color: var(--st-paper-muted);
+  font-weight: 700;
+}
+
+.street .sheet-portrait {
+  width: 62px;
+  border: 2px solid var(--st-paper-ink);
+  border-radius: 2px;
+}
+
+.street .sheet .muted {
+  color: var(--st-paper-muted);
+}
+
+.street .sheet-why {
+  color: var(--st-red);
+}
+
+.street .bag-list li + li {
+  border-top-color: #d8c8a8;
+}
+
+.street .sheet .item-name[data-special='true'] {
+  color: var(--st-maroon);
+}
+
+.street .pips i {
+  border-color: var(--st-paper-muted);
+}
+
+.street .pips i[data-on] {
+  background: #1aa3b0;
+  border-color: #1aa3b0;
+}
+
+.street .pips i[data-adding] {
+  border-color: #1aa3b0;
+  box-shadow: 0 0 4px #1aa3b0;
+}
+
+/* ---------- The map: the route over the district ---------- */
+
+.map.street {
+  padding-bottom: 0;
+}
+
+.route-map[data-built] {
+  background:
+    linear-gradient(transparent 60%, rgba(20, 14, 24, 0.55)),
+    var(--backdrop) center top / cover no-repeat,
+    var(--st-panel);
+}
+
+.route-map {
+  position: relative;
+  margin: 0 -16px;
+  height: calc(100vh - 70px);
+  height: calc(100svh - 70px - env(safe-area-inset-top, 0px));
+  min-height: 460px;
+  background:
+    linear-gradient(rgba(20, 14, 24, 0.25), rgba(20, 14, 24, 0.55) 70%, rgba(20, 14, 24, 0.8)),
+    var(--backdrop) center / cover no-repeat,
+    var(--st-panel);
+}
+
+/* Stops sit in this field; the bottom is left clear for the handbill and the action bar. */
+.route-field {
+  position: absolute;
+  inset: 86px 22px calc(env(safe-area-inset-bottom, 0px) + 214px);
+}
+
+.route-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.route-edge {
+  stroke: #1a1218;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+
+.route-road {
+  stroke: #d6b786;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.route-lines [data-kind='later'] .route-edge {
+  stroke: rgba(26, 18, 24, 0.6);
+}
+
+.route-lines [data-kind='later'] .route-road {
+  stroke: rgba(214, 183, 134, 0.45);
+}
+
+.route-lines [data-kind='next'] .route-road {
+  stroke: #ffe48a;
+  stroke-dasharray: 10 9;
+  animation: road-march 0.9s linear infinite;
+}
+
+@keyframes road-march {
+  to {
+    stroke-dashoffset: -19;
+  }
+}
+
+.stop {
+  position: absolute;
+  z-index: 1;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+/* Round markers with a pixel symbol: gold for the picked stop, green for the other choice, quiet for later. */
+.stop-mark {
+  --mark-bg: #5a4466;
+  --mark-ink: var(--st-paper);
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--mark-bg);
+  color: var(--mark-ink);
+  border: 3px solid #1a1218;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.node-icon {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+.stop[data-state='later'] .stop-mark {
+  --mark-bg: rgba(90, 68, 102, 0.92);
+  --mark-ink: rgba(243, 231, 204, 0.8);
+}
+
+.stop[data-state='choice'] .stop-mark {
+  --mark-bg: #7fd6a8;
+  --mark-ink: var(--ink);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), 0 0 12px rgba(127, 214, 168, 0.7);
+}
+
+.stop[data-picked] .stop-mark {
+  --mark-bg: var(--warm);
+  --mark-ink: var(--ink);
+  scale: 1.12;
+  border-width: 4px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), 0 0 16px rgba(255, 211, 77, 0.8);
+}
+
+.stop[data-state='here'] .stop-mark {
+  --mark-bg: #3fb8a8;
+  --mark-ink: var(--ink);
+}
+
+.stop[data-state='done'] .stop-mark {
+  --mark-bg: #3a2e3c;
+  --mark-ink: rgba(243, 231, 204, 0.6);
+}
+
+.stop[data-state='skipped'] {
+  opacity: 0.4;
+}
+
+.stop[data-kind='boss'] .stop-mark {
+  --mark-bg: #9c3b2c;
+  --mark-ink: var(--st-paper);
+  width: 52px;
+  height: 52px;
+}
+
+.stop[data-kind='boss'][data-picked] .stop-mark {
+  --mark-bg: var(--warm);
+  --mark-ink: var(--st-maroon);
+}
+
+.stop-mark[data-inspected] {
+  border-color: var(--cyan);
+}
+
+.stop-label {
+  padding: 1px 7px;
+  border-radius: 2px;
+  background: #1a1218;
+  color: var(--st-paper);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.stop[data-state='here'] .stop-label {
+  background: #3fb8a8;
+  color: var(--ink);
+}
+
+/* The handbill above the action bar. */
+.map .bottom-note:has(.handbill) {
+  display: block;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+
+.handbill {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  padding: 8px 12px 10px;
+  border-radius: 3px;
+  background: var(--st-paper);
+  color: var(--st-paper-ink);
+  border: 2px solid var(--st-paper-ink);
+  border-top: 5px solid #5a4466;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+}
+
+.handbill[data-kind='event'] {
+  border-top-color: #2fb596;
+}
+
+.handbill[data-kind='elite'] {
+  border-top-color: #ff8a2b;
+}
+
+.handbill[data-kind='market'] {
+  border-top-color: #5fa83a;
+}
+
+.handbill[data-kind='boss'] {
+  border-top-color: var(--st-maroon);
+}
+
+.handbill-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.handbill-when {
+  color: var(--st-red);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.handbill-head strong {
+  flex: 1 0 auto;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 20px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.handbill-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--st-maroon);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.handbill-text {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.handbill-rule {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--st-red);
+}
+
+/* ---------- Events: a neighbour on the street ---------- */
+
+.ev-scene {
+  position: relative;
+  height: 224px;
+  margin: 0 -16px;
+  overflow: hidden;
+  background: linear-gradient(rgba(20, 14, 24, 0.05), rgba(20, 14, 24, 0.35)), var(--scene) center 55% / cover no-repeat, var(--st-panel);
+  border-bottom: 3px solid var(--st-frame);
+}
+
+/* The host stands at the bottom left, cut out like a standee. */
+.ev-host {
+  position: absolute;
+  left: 14px;
+  bottom: -6px;
+  width: 40%;
+  max-width: 170px;
+}
+
+.ev-host-art {
+  display: block;
+  aspect-ratio: 3 / 4;
+  border: 3px solid var(--st-paper-ink);
+  outline: 3px solid var(--st-paper);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.ev-host-name {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  translate: -50% 0;
+  padding: 1px 8px;
+  border-radius: 2px;
+  background: var(--st-maroon);
+  color: var(--st-paper);
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* The speech bubble, with a tail toward the host. */
+.ev-bubble {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  width: calc(60% - 30px);
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--st-paper);
+  color: var(--st-paper-ink);
+  border: 2px solid var(--st-paper-ink);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ev-bubble::before,
+.ev-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: 18px;
+  border-style: solid;
+}
+
+.ev-bubble::before {
+  left: -14px;
+  border-width: 8px 14px 8px 0;
+  border-color: transparent var(--st-paper-ink) transparent transparent;
+}
+
+.ev-bubble::after {
+  left: -10px;
+  bottom: 20px;
+  border-width: 6px 11px 6px 0;
+  border-color: transparent var(--st-paper) transparent transparent;
+}
+
+.ev-bubble[data-solo] {
+  left: 14px;
+  width: auto;
+}
+
+.ev-bubble[data-solo]::before,
+.ev-bubble[data-solo]::after {
+  display: none;
+}
+
+.ev-lucky {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  padding: 2px 10px;
+  border: 3px solid var(--st-red);
+  border-radius: 3px;
+  background: var(--warm);
+  color: var(--st-red);
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  rotate: -6deg;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Choices: paper slips with the cost and the outcome on them. */
+.ev-choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ev-choice {
+  position: relative;
+  min-height: 56px;
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px 9px;
+  border-radius: 3px;
+  background: var(--st-paper);
+  color: var(--st-paper-ink);
+  border: 2px solid var(--st-paper-ink);
+  border-left: 6px solid var(--st-frame);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  text-align: left;
+}
+
+.ev-choice-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ev-choice-head strong {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 0.01em;
+}
+
+.ev-cost {
+  padding: 1px 8px;
+  border-radius: 2px;
+  background: var(--st-panel);
+  color: var(--warm);
+  font-size: 14px;
+}
+
+.ev-free {
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: #2f8f5b;
+  color: var(--st-paper);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ev-ribbon {
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: var(--st-red);
+  color: var(--warm);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ev-choice-text {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.ev-why {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--st-red);
+}
+
+.ev-choice[data-lucky] {
+  border-left-color: var(--warm);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), 0 0 14px rgba(255, 211, 77, 0.55);
+}
+
+.ev-choice[data-leave] {
+  background: var(--st-panel-2);
+  color: var(--st-paper);
+  border-color: #1a1218;
+  border-left-color: #5b4632;
+}
+
+/* Chosen: yellow, a thicker edge and a lift, not colour alone. */
+.ev-choice[aria-checked='true'] {
+  background: var(--warm);
+  color: var(--ink);
+  border-width: 3px;
+  border-left-width: 8px;
+  border-left-color: var(--st-paper-ink);
+  translate: 0 -2px;
+}
+
+.ev-choice:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ev-after {
+  margin: 10px 2px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: rgba(243, 231, 204, 0.75);
+}
+
+.ev-picker {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 12px -16px 0;
+  padding: 10px 16px 12px;
+  background: var(--st-floor);
+  border-top: 3px solid var(--st-frame);
+  scroll-margin-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--st-bar) + 16px);
+}
+
+.ev-crew {
+  width: 100%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 86px;
+  gap: 4px;
+  overflow-x: auto;
+  padding-top: 8px;
+}
+
+.ev-crew .spot {
+  min-height: 100px;
+}
+
+.ev-crew-name {
+  margin-top: 6px;
+  max-width: 100%;
+  color: var(--st-paper);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ev-items {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+}
+
+.ev-item {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: rgba(36, 26, 43, 0.85);
+  border: 2px solid transparent;
+  color: var(--st-paper);
+  text-align: left;
+}
+
+.ev-item .item-icon {
+  width: 36px;
+  height: 36px;
+}
+
+.ev-item > span {
+  display: grid;
+  gap: 1px;
+}
+
+.ev-item strong {
+  font-size: 14px;
+}
+
+.ev-item strong[data-special] {
+  color: var(--warm);
+}
+
+.ev-item small {
+  font-size: 12px;
+  color: rgba(243, 231, 204, 0.75);
+}
+
+.ev-item[aria-pressed='true'] {
+  border-color: var(--warm);
+  background: var(--st-panel-2);
+  box-shadow: 0 0 0 1px var(--warm);
+}
+
+/* ---------- Picks: house rules and the second pack ---------- */
+
+.crew-line {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin: 0 -16px;
+  padding: 8px 12px 6px;
+  background: var(--st-floor);
+  border-bottom: 3px solid var(--st-frame);
+}
+
+.crew-line::before {
+  content: '';
+  position: absolute;
+  inset: -170% -60% -20%;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 46px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 36px),
+    linear-gradient(#46384b, #2f2533);
+  transform: perspective(320px) rotateX(30deg);
+  transform-origin: 50% 100%;
+}
+
+.crew-line-spot {
+  position: relative;
+  width: 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.crew-line-spot .plate {
+  width: 56px;
+  height: 10px;
+}
+
+.crew-line-row {
+  margin-top: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(243, 231, 204, 0.6);
+}
+
+.pick-intro {
+  margin: 12px 2px 10px;
+  color: rgba(243, 231, 204, 0.85);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.rule-cards,
+.pack-signs {
+  display: grid;
+  gap: 10px;
+}
+
+/* A house rule as a signboard: a seal, its name and what it does. */
+.rule-card {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 3px;
+  background: var(--st-paper);
+  color: var(--st-paper-ink);
+  border: 2px solid var(--st-paper-ink);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  text-align: left;
+}
+
+.rule-seal,
+.rule-icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+
+.rule-seal {
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--st-maroon);
+  color: var(--st-paper);
+  border: 2px solid var(--st-paper-ink);
+  font-family: var(--font-sign);
+  font-size: 26px;
+  font-weight: 900;
+  rotate: -4deg;
+}
+
+.rule-card[data-group='front'] .rule-seal {
+  background: #8a5a36;
+}
+
+.rule-card[data-group='back'] .rule-seal {
+  background: #3b5f8a;
+}
+
+.rule-card[data-group='team'] .rule-seal {
+  background: #2f8f5b;
+}
+
+.rule-card[data-group='economy'] .rule-seal {
+  background: #a87708;
+}
+
+.rule-body {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.rule-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.rule-head strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 20px;
+  letter-spacing: 0.01em;
+}
+
+.rule-head small {
+  color: var(--st-paper-muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.rule-text {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* Chosen: yellow, a heavier edge and a lift. */
+.rule-card[aria-checked='true'],
+.pack-sign[aria-checked='true'] {
+  background: var(--warm);
+  border-width: 3px;
+  translate: 0 -2px;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.5), 0 0 16px rgba(255, 211, 77, 0.45);
+}
+
+/* A pack as a sign over its recruits, standing in their district. */
+.pack-sign {
+  overflow: hidden;
+  display: grid;
+  border-radius: 3px;
+  background: var(--st-paper);
+  color: var(--st-paper-ink);
+  border: 2px solid var(--st-paper-ink);
+  border-top: 5px solid var(--c1);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  text-align: left;
+}
+
+.pack-sign-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+}
+
+.pack-sign-head .crest {
+  width: 42px;
+  height: 42px;
+}
+
+.pack-sign-head > span {
+  display: grid;
+}
+
+.pack-sign-head strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 21px;
+  letter-spacing: 0.01em;
+}
+
+.pack-sign-head small {
+  color: var(--st-paper-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pack-sign-crew {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  padding: 6px 4px 6px;
+  background: linear-gradient(rgba(20, 14, 24, 0.45), rgba(20, 14, 24, 0.8)), var(--banner) center 60% / cover no-repeat, var(--st-floor);
+}
+
+.pack-sign-member {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pack-sign-member .plate {
+  width: 48px;
+  height: 9px;
+}
+
+.pack-sign-member small {
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: rgba(36, 26, 43, 0.85);
+  color: var(--st-paper);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Shorter phones: tighten the storefront and the floor. */
+@media (max-height: 660px) {
+  .store {
+    height: 160px;
+  }
+
+  .shop[data-market] .store {
+    height: 150px;
+  }
+
+  .spot {
+    min-height: 76px;
+  }
+
+  .crew-banner {
+    height: 26px;
+  }
+
+  .ev-scene {
+    height: 190px;
+  }
+
+  .route-field {
+    inset: 70px 22px calc(env(safe-area-inset-bottom, 0px) + 236px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot-fig[data-hop],
+  .st-gold[data-pulse],
+  .spot[data-upgrade] .plate,
+  .spot[data-room] .plate,
+  .route-lines [data-kind='next'] .route-road {
+    animation: none;
+  }
+}

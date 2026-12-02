@@ -1,0 +1,384 @@
+/* The start screen in the "one street" look (art/previews/ui/start-*.png). Builds on street.css:
+   the `street` screen background, plate buttons, `.spot` / `.plate` / `.spot-fig` and the --st-*
+   tokens. */
+
+.start-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 8px;
+}
+
+.start-bar .btn {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.start-rep {
+  margin-left: auto;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 4px;
+  border: 2px solid #1a1218;
+  background: #4a3550;
+  color: var(--st-paper);
+  box-shadow: 0 3px 0 #120c14;
+  font-size: 14px;
+}
+
+/* ---------- The street with the opening crew ---------- */
+
+.start-stage {
+  position: relative;
+  height: 180px;
+  margin: 0 -16px;
+  border-top: 3px solid var(--st-frame);
+  border-bottom: 3px solid var(--st-frame);
+  background: var(--street) center 62% / cover no-repeat, var(--st-panel);
+}
+
+/* Darken the pavement so name tags stay legible. */
+.start-stage::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 70px;
+  background: linear-gradient(transparent, rgba(20, 14, 22, 0.75));
+  pointer-events: none;
+}
+
+.start-title {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 16px;
+  margin: 0;
+  padding: 2px 12px;
+  border: 2px solid var(--st-frame);
+  border-radius: 2px;
+  background: rgba(36, 26, 43, 0.92);
+  color: var(--warm);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 28px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.street .start-leaders {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 16px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--st-maroon);
+  border-color: rgba(243, 231, 204, 0.4);
+  font-size: 14px;
+}
+
+.start-spots {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.start-spot {
+  min-height: 0;
+  padding: 0;
+}
+
+.start-spot .spot-plus {
+  opacity: 0.7;
+}
+
+.start-tag {
+  min-width: 82%;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  background: rgba(20, 14, 22, 0.92);
+  color: var(--st-paper);
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.start-spot[data-filled='false'] .start-tag {
+  color: rgba(243, 231, 204, 0.65);
+}
+
+/* ---------- Leader perk and opening gold ---------- */
+
+.start-perk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0 2px;
+  padding: 8px 10px 8px 12px;
+  border: 2px solid var(--st-frame);
+  border-radius: 4px;
+  background: var(--st-paper);
+  color: var(--st-paper-ink);
+}
+
+.start-perk > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.start-perk strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 0.02em;
+}
+
+.start-perk small {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.start-gold {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 3px;
+  background: #5a4a4f;
+  color: var(--st-paper);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.start-notice {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-left: 4px solid var(--orange);
+  background: var(--st-panel-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* ---------- Factions ---------- */
+
+.start-h2 {
+  margin: 8px 0 6px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 21px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--st-paper);
+}
+
+.factions {
+  display: grid;
+  gap: 6px;
+}
+
+.faction {
+  width: 100%;
+  min-height: 56px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 26px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px 6px 10px;
+  border: 2px solid rgba(201, 164, 106, 0.55);
+  border-left: 6px solid var(--c1);
+  border-radius: 4px;
+  background: var(--st-panel-2);
+  color: var(--st-paper);
+  text-align: left;
+}
+
+.faction[aria-checked='true'] {
+  border-color: var(--warm);
+  border-left-color: var(--c1);
+  background: var(--st-paper);
+  color: var(--st-paper-ink);
+  box-shadow: 0 0 0 2px var(--warm);
+}
+
+.faction-crest {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  background: #efe3c8;
+  color: var(--st-paper-ink);
+  font-size: 20px;
+}
+
+.faction-crest img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.faction-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.faction-text strong {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.faction-text small {
+  font-size: 13px;
+  color: rgba(243, 231, 204, 0.78);
+}
+
+.faction[aria-checked='true'] .faction-text small {
+  color: var(--st-paper-muted);
+}
+
+/* A real radio: the filled dot carries the choice, not just the gold outline. */
+.faction-radio {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+}
+
+.faction[aria-checked='true'] .faction-radio {
+  border-color: var(--st-red);
+  background: radial-gradient(circle, var(--st-red) 0 45%, transparent 50%);
+}
+
+.start-next strong {
+  display: block;
+}
+
+/* ---------- Leader picker ---------- */
+
+.leader-scrim {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.leader-sheet {
+  width: min(560px, 100%);
+  max-height: 82vh;
+  overflow-y: auto;
+  padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  border-top: 3px solid var(--st-frame);
+  border-radius: 10px 10px 0 0;
+  background: var(--st-panel);
+}
+
+.leader-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.leader-sheet-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 22px;
+  text-transform: uppercase;
+  color: var(--st-paper);
+}
+
+.leader-sheet-head .btn {
+  min-height: 44px;
+  min-width: 76px;
+}
+
+.leader-list {
+  display: grid;
+  gap: 8px;
+}
+
+.leader-card {
+  width: 100%;
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 2px solid rgba(201, 164, 106, 0.55);
+  border-radius: 4px;
+  background: var(--st-panel-2);
+  color: var(--st-paper);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.leader-card[aria-checked='true'] {
+  border-color: var(--warm);
+  box-shadow: 0 0 0 2px var(--warm);
+}
+
+.leader-card:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.leader-card:disabled .leader-figs {
+  filter: grayscale(1) brightness(0.8);
+}
+
+.leader-figs {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+}
+
+.leader-figs .fig-sprite {
+  width: 48px;
+  height: 48px;
+}
+
+.leader-figs .fig-standee {
+  width: 30px;
+  height: 40px;
+  margin: 0 4px 4px;
+}
+
+.leader-card-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.leader-card-text strong {
+  font-size: 15px;
+}
+
+.leader-lock {
+  color: var(--orange);
+  font-weight: 700;
+}
